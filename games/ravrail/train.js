@@ -1,4 +1,40 @@
 import * as THREE from 'three';
+// Batch static parts by material into one indexed mesh per moving group.
+// Keep independently animated bogies, wheels and pantographs separate.
+function batchStatic(root, keep=new Set()){
+ root.updateMatrixWorld(true);
+ const inverse=root.matrixWorld.clone().invert(),groups=new Map();
+ function visit(node){
+  if(keep.has(node))return;
+  if(node.isMesh && !Array.isArray(node.material) && !node.material.transparent){
+   const m=node.material, list=groups.get(m)||[];
+   list.push(node);groups.set(m,list);
+  }
+  for(const child of [...node.children])visit(child);
+ }
+ for(const child of [...root.children])visit(child);
+ for(const [material,meshes] of groups){
+  if(meshes.length<2)continue;
+  let vertices=0,indices=0;
+  for(const m of meshes){vertices+=m.geometry.attributes.position.count;indices+=m.geometry.index?.count??m.geometry.attributes.position.count;}
+  const pos=new Float32Array(vertices*3),norm=new Float32Array(vertices*3),uv=new Float32Array(vertices*2),index=new (vertices>65535?Uint32Array:Uint16Array)(indices);
+  let v=0,k=0;const vec=new THREE.Vector3(),n=new THREE.Vector3(),matrix=new THREE.Matrix4(),normalMatrix=new THREE.Matrix3();
+  for(const m of meshes){
+   const geo=m.geometry,a=geo.attributes.position,b=geo.attributes.normal,c=geo.attributes.uv;
+   matrix.multiplyMatrices(inverse,m.matrixWorld);normalMatrix.getNormalMatrix(matrix);
+   for(let i=0;i<a.count;i++){
+    vec.fromBufferAttribute(a,i).applyMatrix4(matrix).toArray(pos,(v+i)*3);
+    if(b)n.fromBufferAttribute(b,i).applyNormalMatrix(normalMatrix).toArray(norm,(v+i)*3);
+    if(c){uv[(v+i)*2]=c.getX(i);uv[(v+i)*2+1]=c.getY(i);}
+   }
+   for(let i=0;i<(geo.index?.count??a.count);i++)index[k++]=v+(geo.index?geo.index.getX(i):i);
+   v+=a.count;m.removeFromParent();
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(norm,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(new THREE.BufferAttribute(index,1));geo.computeBoundingSphere();
+  const mesh=new THREE.Mesh(geo,material);mesh.castShadow=meshes.some(m=>m.castShadow);mesh.receiveShadow=true;root.add(mesh);
+ }
+}
 export const CAR_LENGTH=23.0, CAR_SPACING=23.5;
 const paint=(color,roughness=.45,metalness=.25)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const orange=paint(0xda631d,.24,.32), charcoal=paint(0x484b4e,.35,.35), roof=paint(0x8c9497,.35,.55), black=paint(0x182028,.66,.25), metal=paint(0x74818a,.34,.72), silver=paint(0xc4ccd0,.25,.65), glass=paint(0x324b55,.12,.62), rubber=paint(0x151a1c,.85,.1), seat=paint(0x204547,.8,.0);
@@ -23,7 +59,8 @@ function loft(parent,sections,material){
 }
 function patch(parent,vertices,material){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices.flat(),3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();const m=new THREE.Mesh(g,material);m.material.side=THREE.DoubleSide;parent.add(m);return m;}
 function labelTexture(text,bg,fg){const c=document.createElement('canvas');c.width=512;c.height=128;const a=c.getContext('2d');a.fillStyle=bg;a.fillRect(0,0,512,128);a.fillStyle=fg;a.font='bold 47px system-ui';a.textAlign='center';a.textBaseline='middle';a.fillText(text,256,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
-function badge(parent,text,side,z,y=2.3,w=3.1){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,.48),new THREE.MeshBasicMaterial({map:labelTexture(text,'#343a40','#f6eee3'),side:THREE.DoubleSide}));m.rotation.y=side*Math.PI/2;m.position.set(side*1.633,y,z);parent.add(m);}
+let badgeMaterial;
+function badge(parent,text,side,z,y=2.3,w=3.1){badgeMaterial??=new THREE.MeshBasicMaterial({map:labelTexture(text,'#343a40','#f6eee3'),side:THREE.DoubleSide});const m=new THREE.Mesh(new THREE.PlaneGeometry(w,.48),badgeMaterial);m.rotation.y=side*Math.PI/2;m.position.set(side*1.633,y,z);parent.add(m);}
 function bogie(parent,z){const g=new THREE.Group();g.position.z=z;parent.add(g);const wheels=[];box(g,2.2,.32,3.3,black,0,.65,0);for(const a of [-1.1,1.1]){cylinder(g,.105,2.1,metal,0,.69,a);for(const side of [-1,1]){const spin=new THREE.Group();spin.position.set(side*.85,.69,a);g.add(spin);cylinder(spin,.50,.18,rubber,0,0,0);cylinder(spin,.43,.22,metal,0,0,0);cylinder(spin,.22,.25,silver,0,0,0);for(let i=0;i<5;i++){const r=i*Math.PI*2/5;box(spin,.025,.06,.06,black,side*.14,Math.cos(r)*.31,Math.sin(r)*.31);}wheels.push(spin);
     box(g,.22,.34,.55,metal,side*1.2,.69,a);
     cylinder(g,.145,.28,black,side*1.18,1.02,a,'y',10);for(let i=0;i<4;i++)cylinder(g,.155,.026,silver,side*1.18,.92+i*.07,a,'y',10);
@@ -132,6 +169,8 @@ function makeCar(isCab,powered){const g=new THREE.Group(),end=isCab?7.80:11.18;
  box(g,2.12,.085,isCab?18.0:21.45,roof,0,4.32,isCab?-1.4:0);for(const side of [-1,1])box(g,.055,.055,isCab?18.0:21.45,metal,side*1.03,4.375,isCab?-1.4:0);
  underframe(g,isCab);const b=[bogie(g,-7.4),bogie(g,7.4)];const panto=roofEquipment(g,powered);const lightMeshes=isCab?cabNose(g):[];
  if(!isCab){box(g,1.15,2.5,.13,rubber,0,2.56,11.22);box(g,1.15,2.5,.13,rubber,0,2.56,-11.22);box(g,.79,1.98,.18,metal,0,2.56,11.3);box(g,.79,1.98,.18,metal,0,2.56,-11.3);}
+ for(const bog of b){for(const wheel of bog.wheels)batchStatic(wheel);batchStatic(bog.g,new Set(bog.wheels));}
+ batchStatic(g,new Set([...b.map(x=>x.g),panto]));
  return {g,b,panto,lightMeshes};
 }
 export function buildTrain(scene){const cars=[makeCar(true,false),makeCar(false,true),makeCar(false,false),makeCar(false,true),makeCar(true,false)];cars.forEach((car,i)=>{car.reverse=i===cars.length-1;scene.add(car.g);});return cars;}
@@ -155,6 +194,6 @@ export function makeCab(scene){
  }
  for(const x of [-.90,.93]){const h=new THREE.Group();h.position.set(x,-.70,.82);rod(h,[0,0,0],[0,.18,.04],.027,metal);box(h,.16,.09,.12,x<0?black:orange,0,.19,.04);g.add(h);h.name=x<0?'power-handle':'brake-handle';}
  for(let i=0;i<8;i++)cylinder(g,.032,.018,i%4===0?orange:metal,-.50+i*.14,-.695,.87,'y');
- const fill=new THREE.PointLight(0xe1ecf1,4.5,4);fill.position.set(0,.8,-.4);g.add(fill);
+ // The global hemisphere light illuminates the cab without an extra per-pixel light.
  let last='';return {g,update(speed,power,brake,voltage){g.getObjectByName('power-handle').rotation.x=-.45+power/8;g.getObjectByName('brake-handle').rotation.x=-.45+brake/5;const key=[Math.round(speed),power,brake,voltage].join();if(key===last)return;last=key;for(let i=0;i<displays.length;i++){const {ctx,tex}=displays[i];ctx.fillStyle='#13252e';ctx.fillRect(0,0,512,256);ctx.fillStyle='#abc9d0';ctx.font='27px monospace';ctx.fillText(['TRACTION','SPEED','BRAKE / LINE'][i],22,43);ctx.fillStyle='#d4f4c8';ctx.font='bold 90px monospace';ctx.fillText([power?'P'+power:'COAST',String(Math.round(speed)),brake?'B'+brake:'REL'][i],22,154);ctx.font='25px monospace';ctx.fillStyle='#ffd3a0';ctx.fillText(['MASTER CONTROL','km/h',voltage+' kV'][i],22,220);tex.needsUpdate=true;}}};
 }

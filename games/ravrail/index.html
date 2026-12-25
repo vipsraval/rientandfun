@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#10191f"><title>RI Railways | Raval Intelligence</title><link rel="stylesheet" href="game.css?v=ri1"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#10191f"><title>RI Railways | Raval Intelligence</title><link rel="stylesheet" href="game.css?v=ri2"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script></head>
 <body>
 <canvas id="world" aria-label="3D railway simulation"></canvas>
 <header><a class="back" href="../../" aria-label="Back to Entertainment and Fun">← <span>Arcade</span></a><a class="brand" href="../../"><span>RI</span><b>Railways</b></a><div class="header-actions"><button id="sound" title="Toggle game audio" aria-pressed="true">Sound on</button><button id="pause" title="Pause game" aria-pressed="false">Pause</button><button id="helpBtn" title="Driving instructions">?</button></div></header>
@@ -7,13 +7,13 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="modal" hidden><div><h2 id="modalTitle"></h2><p id="modalText"></p><button class="primary" id="closeModal">Continue</button></div></div>
 <aside class="journey"><div><small>NEXT STATION</small><strong>Pine Grove</strong></div><b id="distance">2.50 km</b><div class="progress"><i id="progress"></i></div><span id="status">Train secured</span></aside>
-<div class="viewbar"><label for="camera">Camera</label><select id="camera"><option value="0">Front exterior</option><option value="1">Loco pilot</option><option value="2">Chase view</option><option value="3">Trackside</option><option value="4">Passenger view</option></select><button id="viewNext" title="Next camera">↻</button></div>
+<div class="viewbar"><label for="camera">Camera</label><select id="camera"><option value="0">Front exterior</option><option value="1">Loco pilot</option><option value="2">Chase view</option><option value="3">Trackside follow</option><option value="4">Passenger view</option></select><button id="viewNext" title="Next camera">↻</button></div>
 <div id="advancedPanel" hidden aria-label="Advanced locomotive controls">
   <div class="panel-head"><strong>Locomotive systems</strong><button id="closeAdvanced" aria-label="Close systems">×</button></div>
   <div class="readouts"><div><small>TRACTION</small><b id="force">0 <em>kN</em></b></div><div><small>BRAKE PIPE</small><b id="pressure">4.2 <em>bar</em></b></div><div><small>LINE VOLTAGE</small><b id="voltage">0 <em>kV</em></b></div><div><small>CURRENT</small><b id="amps">0 <em>A</em></b></div></div>
   <label class="reverser">REVERSER <select id="direction"><option value="-1">Reverse</option><option value="0" selected>Neutral</option><option value="1">Forward</option></select></label>
   <div class="switches"><button id="panto" class="switch" aria-pressed="false"><i></i><span>Pantograph</span><small>DOWN</small></button><button id="breaker" class="switch" aria-pressed="false"><i></i><span>Main breaker</span><small>OPEN</small></button><button id="lights" class="switch" aria-pressed="true"><i></i><span>Headlights</span><small>ON</small></button><button id="park" class="switch" aria-pressed="true"><i></i><span>Parking brake</span><small>SET</small></button></div>
-  <button id="quickReady">Prepare train automatically</button>
+  <label class="reverser">GRAPHICS <select id="quality"><option value="auto">Auto (smooth)</option><option value="smooth">Performance</option><option value="high">High</option></select><small id="fps" aria-live="off">— FPS</small></label><small id="renderStats" aria-live="off"></small><button id="quickReady">Prepare train automatically</button>
 </div>
 <section class="desk" aria-label="Driving controls">
   <div class="speedbox"><div class="speedline"><strong id="speed">0</strong><span>km/h</span><span class="speed-limit" id="limit">LIMIT 100</span></div><div class="speedtrack"><i id="speedMeter"></i></div></div>
@@ -21,4 +21,4 @@
   <div class="lever brake"><div><label for="brake">TRAIN BRAKE</label><output id="brakeLabel">FULL SERVICE</output></div><div class="lever-track"><button id="brakeDown" aria-label="Release brake one notch">−</button><input id="brake" type="range" min="0" max="5" step="1" value="5"><button id="brakeUp" aria-label="Apply brake one notch">+</button></div></div>
   <div class="actions"><button id="horn" title="Horn (H)">Horn</button><button id="emergency" class="danger">Emergency</button><button id="systems" aria-expanded="false">Systems</button><button id="reset">Reset</button></div>
 </section>
-<script type="module" src="game.js?v=ri1"></script></body></html>
+<script type="module" src="game.js?v=ri2"></script></body></html>
