@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=ri2';
-import {buildWorld,point,yawAt,DEST} from './world.js?v=ri2';
-import {initialState,stepPhysics} from './physics.js?v=ri2';
+import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=ri3';
+import {buildWorld,point,yawAt,DEST} from './world.js?v=ri3';
+import {initialState,stepPhysics} from './physics.js?v=ri3';
 const $=id=>document.getElementById(id);
 const canvas=$('world');let renderer;
-try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});}catch(e){$('startBtn').textContent='WebGL 2 is unavailable';throw e;}
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});}catch(e){$('startBtn').textContent='WebGL 2 is unavailable';throw e;}
 const low=matchMedia('(max-width: 800px)').matches;const baseDpr=Math.min(devicePixelRatio||1,low?1:1.25);let renderScale=baseDpr;renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#a3c9df');scene.fog=new THREE.FogExp2('#b3c6ce',.00155);
 const envCanvas=document.createElement('canvas');envCanvas.width=512;envCanvas.height=256;const ec=envCanvas.getContext('2d');const grad=ec.createLinearGradient(0,0,0,256);grad.addColorStop(0,'#6c9bbb');grad.addColorStop(.44,'#d4e8eb');grad.addColorStop(.55,'#bfc6bc');grad.addColorStop(.8,'#506449');grad.addColorStop(1,'#3c4339');ec.fillStyle=grad;ec.fillRect(0,0,512,256);const light=ec.createRadialGradient(310,54,0,310,54,40);light.addColorStop(0,'#fff7e8');light.addColorStop(1,'#fff7e800');ec.fillStyle=light;ec.fillRect(270,14,80,80);const env=new THREE.CanvasTexture(envCanvas);env.mapping=THREE.EquirectangularReflectionMapping;env.colorSpace=THREE.SRGBColorSpace;scene.environment=env;scene.environmentIntensity=.65;
@@ -62,7 +62,7 @@ $('horn').onclick=horn;
 $('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(soundOn));if(soundOn)unlockAudio();else{rollingAudio.pause();hornAudio.pause();rollingWanted=false;}};
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';$('pause').setAttribute('aria-pressed',String(paused));if(paused)rollingAudio.pause();else if(soundOn)unlockAudio();};
 function updateAudio(){const speed=Math.abs(state.speed*3.6),want=soundOn&&audioActivated&&started&&!paused&&!state.finished&&$('modal').hidden&&speed>.5;if(!want){rollingAudio.volume=0;if(rollingWanted){rollingAudio.pause();rollingWanted=false;}return;}if(!rollingWanted||rollingAudio.paused){rollingWanted=true;rollingAudio.play().catch(()=>{});}rollingAudio.volume=Math.min(.78,.10+speed/190);rollingAudio.playbackRate=Math.max(.65,Math.min(1.35,.65+speed/170));}
-$('quality').onchange=()=>{const q=$('quality').value;stable=0;setScale(q==='smooth'?Math.min(.8,baseDpr):q==='high'?baseDpr:Math.min(renderScale,baseDpr));};
+$('quality').onchange=()=>{const q=$('quality').value;stable=0;setScale(q==='smooth'?Math.min(.65,baseDpr):q==='high'?baseDpr:Math.min(renderScale,baseDpr));};
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);frameCamera();updateCamera(1,true);if(!$('advancedPanel').hidden)showSystems(true);});
 reset();frameCamera();$('startBtn').disabled=false;$('manualBtn').disabled=false;$('startBtn').textContent='Quick start';
 function begin(manual){started=true;quickMode=!manual;$('welcome').hidden=true;changeView(0);unlockAudio();if(manual){showSystems(true);notify('Configure locomotive systems before departure.');}else ready();}
@@ -70,10 +70,10 @@ $('startBtn').onclick=()=>begin(false);$('manualBtn').onclick=()=>begin(true);
 // Automatically reduce internal resolution if the device cannot sustain fluid frames.
 let prev=performance.now(),sampleStart=prev,frames=0,stable=0,fps=0;
 function setScale(value){renderScale=value;renderer.setPixelRatio(value);renderer.setSize(innerWidth,innerHeight,false);}
-renderer.setAnimationLoop(now=>{const realDt=(now-prev)/1000;const dt=Math.min(.25,Math.max(.001,realDt));prev=now;
+renderer.setAnimationLoop(now=>{const realDt=(now-prev)/1000;const dt=Math.min(.5,Math.max(.001,realDt));prev=now;
  if(realDt>0&&!document.hidden&&started&&!paused){frames++;if(now-sampleStart>=2000){fps=frames*1000/(now-sampleStart);const q=$('quality').value;
   if(q==='auto'){
-   if(fps<43&&renderScale>.65){setScale(Math.max(.65,renderScale*.82));stable=0;}
+   if(fps<43&&renderScale>.50){setScale(Math.max(.50,renderScale*.82));stable=0;}
    else if(fps>57){if(++stable>=3&&renderScale<baseDpr){setScale(Math.min(baseDpr,renderScale*1.08));stable=0;}}else stable=0;
   }
   $('fps').textContent=Math.round(fps)+' FPS';$('renderStats').textContent=renderer.info.render.calls+' draw calls · '+Math.round(renderScale*100)+'% scale';frames=0;sampleStart=now;
