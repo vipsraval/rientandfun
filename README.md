@@ -2,9 +2,9 @@
 
 A home for original browser games and simulations.
 
-## Phase 1: RavRail
+## Phase 1: RI Railways
 
-Open `games/ravrail/` to drive an original streamlined five-car electric express with an interactive loco-pilot cab, five camera views, overhead electrification, detailed bogies and a notched power/brake desk. Raise the pantograph, close the main breaker, select Forward, release both brakes and apply traction. W/S controls power; A/D controls service brake; C changes view; H sounds the horn; E applies emergency braking. The route and rolling stock are fictional and physics are illustrative, not calibrated to a real train.
+Open `games/ravrail/` to drive an original streamlined five-car electric express with an interactive loco-pilot cab, five camera views, overhead electrification, detailed bogies and a notched power/brake desk. Choose Quick start to enable traction automatically, or use Manual startup to configure the pantograph, main breaker, reverser and brakes in the Systems panel. Drag the power and brake sliders or use the adjacent buttons. Horn and speed-dependent rolling audio are original generated sound effects, not official train recordings. W/S controls power; A/D controls service brake; C changes view; H sounds the horn; E applies emergency braking. The route and rolling stock are fictional and physics are illustrative, not calibrated to a real train.
 
 ## Publish with GitHub Pages
 

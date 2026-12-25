@@ -1,27 +1,24 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#11191f"><title>RavRail | Raval Intelligence</title><link rel="stylesheet" href="game.css?v=3"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#10191f"><title>RI Railways | Raval Intelligence</title><link rel="stylesheet" href="game.css?v=ri1"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script></head>
 <body>
 <canvas id="world" aria-label="3D railway simulation"></canvas>
-<header><a class="back" href="../../">← Arcade</a><a class="brand" href="../../"><span>RR</span> RavRail</a><div class="route"><b>GREEN VALLEY</b><small>Express service · 2.5 km</small></div><button id="helpBtn" title="Driving instructions">?</button></header>
-<section id="welcome" role="dialog"><div class="welcome-inner"><h1>RavRail <em>Express</em></h1><p>Take the driver's seat of a modern electric express. Prepare the train, release the brakes, apply traction and bring it to a controlled stop at Pine Grove.</p><div class="welcome-steps"><b>01</b> Raise pantograph & close circuit breaker<br><b>02</b> Select forward & release train brake<br><b>03</b> Apply traction & drive</div><button class="primary" id="startBtn" disabled>Loading simulation…</button><small>Original fictional train · Vande Bharat–inspired design · Not an official railway simulator</small></div></section>
+<header><a class="back" href="../../" aria-label="Back to Entertainment and Fun">← <span>Arcade</span></a><a class="brand" href="../../"><span>RI</span><b>Railways</b></a><div class="header-actions"><button id="sound" title="Toggle game audio" aria-pressed="true">Sound on</button><button id="pause" title="Pause game" aria-pressed="false">Pause</button><button id="helpBtn" title="Driving instructions">?</button></div></header>
+<section id="welcome" role="dialog"><div class="welcome-inner"><div class="welcome-mark">RI <span>RAILWAYS</span></div><h1>Vande Bharat–inspired Express</h1><p>Drive an original modern Indian electric train through the Green Valley route.</p><button class="primary" id="startBtn" disabled>Loading simulation…</button><button id="manualBtn" disabled>Manual startup</button><small>Fictional route and independently modeled rolling stock. Not affiliated with Indian Railways.</small></div></section>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="modal" hidden><div><h2 id="modalTitle"></h2><p id="modalText"></p><button class="primary" id="closeModal">Continue</button></div></div>
 <aside class="journey"><div><small>NEXT STATION</small><strong>Pine Grove</strong></div><b id="distance">2.50 km</b><div class="progress"><i id="progress"></i></div><span id="status">Train secured</span></aside>
-<div class="viewbar"><label for="camera">View</label><select id="camera"><option value="0">Front exterior</option><option value="1">Loco pilot / Cab</option><option value="2">Chase</option><option value="3">Trackside</option><option value="4">Passenger side</option></select></div>
-<section class="desk" aria-label="Locomotive controls">
-  <div class="gauges">
-    <div class="speed-gauge"><svg viewBox="0 0 180 114" aria-hidden="true"><path d="M18 94 A72 72 0 1 1 162 94" stroke="#2c3c45" stroke-width="12" fill="none"/><path id="speedArc" d="M18 94 A72 72 0 1 1 162 94" stroke="#ff9f48" stroke-width="12" fill="none" stroke-dasharray="226.2" stroke-dashoffset="226.2" stroke-linecap="round"/><g id="gaugeTicks"></g><path d="M90 94 L90 32" id="needle" stroke="#f6c47c" stroke-width="3" stroke-linecap="round"/><circle cx="90" cy="94" r="5" fill="#d7e2e3"/></svg><div class="speed-number"><b id="speed">0</b><small>km/h</small></div><span class="speed-limit" id="limit">LIMIT 100</span></div>
-    <div class="readouts"><div><small>TRACTION</small><b id="force">0 <em>kN</em></b></div><div><small>BRAKE PIPE</small><b id="pressure">4.2 <em>bar</em></b></div><div><small>LINE VOLTAGE</small><b id="voltage">0 <em>kV</em></b></div><div><small>CURRENT</small><b id="amps">0 <em>A</em></b></div></div>
-  </div>
-  <div class="levers">
-    <div class="lever"><div><label for="power">MASTER CONTROLLER</label><output id="powerLabel">COAST</output></div><div class="lever-track"><span>0</span><input id="power" type="range" min="0" max="8" step="1" value="0"><span>P8</span></div><small>Power notches · W / S</small></div>
-    <div class="lever brake"><div><label for="brake">TRAIN BRAKE</label><output id="brakeLabel">FULL SERVICE</output></div><div class="lever-track"><span>REL</span><input id="brake" type="range" min="0" max="5" step="1" value="5"><span>FS</span></div><small>Service brake · A / D</small></div>
-    <label class="reverser">REVERSER <select id="direction"><option value="-1">Reverse</option><option value="0" selected>Neutral</option><option value="1">Forward</option></select></label>
-  </div>
-  <div class="systems">
-    <div class="switches"><button id="panto" class="switch" aria-pressed="false"><i></i><span>Pantograph</span><small>DOWN</small></button><button id="breaker" class="switch" aria-pressed="false"><i></i><span>Main breaker</span><small>OPEN</small></button><button id="lights" class="switch" aria-pressed="true"><i></i><span>Headlights</span><small>ON</small></button><button id="park" class="switch" aria-pressed="true"><i></i><span>Parking brake</span><small>SET</small></button></div>
-    <div class="actions"><button id="horn" title="Horn (H)">Horn</button><button id="emergency" class="danger">EMERGENCY</button><button id="reset">Reset</button></div>
-  </div>
+<div class="viewbar"><label for="camera">Camera</label><select id="camera"><option value="0">Front exterior</option><option value="1">Loco pilot</option><option value="2">Chase view</option><option value="3">Trackside</option><option value="4">Passenger view</option></select><button id="viewNext" title="Next camera">↻</button></div>
+<div id="advancedPanel" hidden aria-label="Advanced locomotive controls">
+  <div class="panel-head"><strong>Locomotive systems</strong><button id="closeAdvanced" aria-label="Close systems">×</button></div>
+  <div class="readouts"><div><small>TRACTION</small><b id="force">0 <em>kN</em></b></div><div><small>BRAKE PIPE</small><b id="pressure">4.2 <em>bar</em></b></div><div><small>LINE VOLTAGE</small><b id="voltage">0 <em>kV</em></b></div><div><small>CURRENT</small><b id="amps">0 <em>A</em></b></div></div>
+  <label class="reverser">REVERSER <select id="direction"><option value="-1">Reverse</option><option value="0" selected>Neutral</option><option value="1">Forward</option></select></label>
+  <div class="switches"><button id="panto" class="switch" aria-pressed="false"><i></i><span>Pantograph</span><small>DOWN</small></button><button id="breaker" class="switch" aria-pressed="false"><i></i><span>Main breaker</span><small>OPEN</small></button><button id="lights" class="switch" aria-pressed="true"><i></i><span>Headlights</span><small>ON</small></button><button id="park" class="switch" aria-pressed="true"><i></i><span>Parking brake</span><small>SET</small></button></div>
+  <button id="quickReady">Prepare train automatically</button>
+</div>
+<section class="desk" aria-label="Driving controls">
+  <div class="speedbox"><div class="speedline"><strong id="speed">0</strong><span>km/h</span><span class="speed-limit" id="limit">LIMIT 100</span></div><div class="speedtrack"><i id="speedMeter"></i></div></div>
+  <div class="lever"><div><label for="power">POWER / TRACTION</label><output id="powerLabel">COAST</output></div><div class="lever-track"><button id="powerDown" aria-label="Reduce power">−</button><input id="power" type="range" min="0" max="8" step="1" value="0"><button id="powerUp" aria-label="Increase power">+</button></div></div>
+  <div class="lever brake"><div><label for="brake">TRAIN BRAKE</label><output id="brakeLabel">FULL SERVICE</output></div><div class="lever-track"><button id="brakeDown" aria-label="Release brake one notch">−</button><input id="brake" type="range" min="0" max="5" step="1" value="5"><button id="brakeUp" aria-label="Apply brake one notch">+</button></div></div>
+  <div class="actions"><button id="horn" title="Horn (H)">Horn</button><button id="emergency" class="danger">Emergency</button><button id="systems" aria-expanded="false">Systems</button><button id="reset">Reset</button></div>
 </section>
-<footer>Fictional route and original train geometry · Simplified driving physics</footer>
-<script type="module" src="game.js?v=4"></script></body></html>
+<script type="module" src="game.js?v=ri1"></script></body></html>
