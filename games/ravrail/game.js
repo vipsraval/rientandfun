@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js';
-import {buildWorld,point,yawAt,DEST} from './world.js';
-import {initialState,stepPhysics} from './physics.js';
+import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=2';
+import {buildWorld,point,yawAt,DEST} from './world.js?v=2';
+import {initialState,stepPhysics} from './physics.js?v=2';
 const $=id=>document.getElementById(id);
 const canvas=$('world');let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});}catch(e){$('startBtn').textContent='WebGL 2 is unavailable';throw e;}
