@@ -1,23 +1,30 @@
 import * as THREE from 'three';
 // Batch static parts by material into one indexed mesh per moving group.
 // Keep independently animated bogies, wheels and pantographs separate.
+const fastPaints=new Map();
+function batchedMaterial(m){
+ if(!m.isMeshPhongMaterial||m.map)return m;
+ const shiny=m.shininess>=46;const k=shiny?'gloss':'matte';
+ if(!fastPaints.has(k))fastPaints.set(k,new THREE.MeshPhongMaterial({color:0xffffff,vertexColors:true,shininess:shiny?52:14,specular:shiny?0x656565:0x303030,side:THREE.DoubleSide}));
+ return fastPaints.get(k);
+}
 function batchStatic(root, keep=new Set()){
  root.updateMatrixWorld(true);
  const inverse=root.matrixWorld.clone().invert(),groups=new Map();
  function visit(node){
   if(keep.has(node))return;
   if(node.isMesh && !Array.isArray(node.material) && !node.material.transparent){
-   const m=node.material, list=groups.get(m)||[];
+   const m=batchedMaterial(node.material), list=groups.get(m)||[];
    list.push(node);groups.set(m,list);
   }
   for(const child of [...node.children])visit(child);
  }
  for(const child of [...root.children])visit(child);
  for(const [material,meshes] of groups){
-  if(meshes.length<2)continue;
+  if(meshes.length<2 && !material.vertexColors)continue;
   let vertices=0,indices=0;
   for(const m of meshes){vertices+=m.geometry.attributes.position.count;indices+=m.geometry.index?.count??m.geometry.attributes.position.count;}
-  const pos=new Float32Array(vertices*3),norm=new Float32Array(vertices*3),uv=new Float32Array(vertices*2),index=new (vertices>65535?Uint32Array:Uint16Array)(indices);
+  const pos=new Float32Array(vertices*3),norm=new Float32Array(vertices*3),uv=new Float32Array(vertices*2),colors=material.vertexColors?new Float32Array(vertices*3):null,index=new (vertices>65535?Uint32Array:Uint16Array)(indices);
   let v=0,k=0;const vec=new THREE.Vector3(),n=new THREE.Vector3(),matrix=new THREE.Matrix4(),normalMatrix=new THREE.Matrix3();
   for(const m of meshes){
    const geo=m.geometry,a=geo.attributes.position,b=geo.attributes.normal,c=geo.attributes.uv;
@@ -25,23 +32,23 @@ function batchStatic(root, keep=new Set()){
    for(let i=0;i<a.count;i++){
     vec.fromBufferAttribute(a,i).applyMatrix4(matrix).toArray(pos,(v+i)*3);
     if(b)n.fromBufferAttribute(b,i).applyNormalMatrix(normalMatrix).toArray(norm,(v+i)*3);
-    if(c){uv[(v+i)*2]=c.getX(i);uv[(v+i)*2+1]=c.getY(i);}
+    if(c){uv[(v+i)*2]=c.getX(i);uv[(v+i)*2+1]=c.getY(i);}if(colors)m.material.color.toArray(colors,(v+i)*3);
    }
    for(let i=0;i<(geo.index?.count??a.count);i++)index[k++]=v+(geo.index?geo.index.getX(i):i);
    v+=a.count;m.removeFromParent();
   }
   const geo=new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(norm,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(new THREE.BufferAttribute(index,1));geo.computeBoundingSphere();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(norm,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(colors)geo.setAttribute('color',new THREE.BufferAttribute(colors,3));geo.setIndex(new THREE.BufferAttribute(index,1));geo.computeBoundingSphere();
   const mesh=new THREE.Mesh(geo,material);mesh.castShadow=meshes.some(m=>m.castShadow);mesh.receiveShadow=true;root.add(mesh);
  }
 }
 export const CAR_LENGTH=23.0, CAR_SPACING=23.5;
-const paint=(color,roughness=.45,metalness=.25)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const paint=(color,roughness=.45,metalness=.25)=>new THREE.MeshPhongMaterial({color,shininess:Math.max(4,(1-roughness)*78),specular:new THREE.Color().setScalar(.10+metalness*.24)});
 const orange=paint(0xda631d,.24,.32), charcoal=paint(0x484b4e,.35,.35), roof=paint(0x8c9497,.35,.55), black=paint(0x182028,.66,.25), metal=paint(0x74818a,.34,.72), silver=paint(0xc4ccd0,.25,.65), glass=paint(0x324b55,.12,.62), rubber=paint(0x151a1c,.85,.1), seat=paint(0x204547,.8,.0);
 const grayBody=paint(0x686d6d,.37,.36), darkGray=paint(0x494c4c,.42,.35), sill=paint(0x3b3e3e,.61,.18), gasket=paint(0x202426,.62,.05), windowTrim=paint(0x9da8ac,.28,.58);
 const cabGlass=new THREE.MeshStandardMaterial({color:0x9cb9c1,transparent:true,opacity:.13,roughness:.12,metalness:.05,side:THREE.DoubleSide,depthWrite:false});
-const lamps=new THREE.MeshStandardMaterial({color:0xfff9d8,emissive:0xffeec0,emissiveIntensity:2.8,roughness:.3});
-const tail=new THREE.MeshStandardMaterial({color:0xa61e21,emissive:0xff2920,emissiveIntensity:.9});
+const lamps=new THREE.MeshLambertMaterial({color:0xfff9d8,emissive:0xffeec0,emissiveIntensity:2.8});
+const tail=new THREE.MeshLambertMaterial({color:0xa61e21,emissive:0xff2920,emissiveIntensity:.9});
 const boxCache=new Map();
 function box(parent,w,h,d,mat,x=0,y=0,z=0){const k=[w,h,d].join(',');if(!boxCache.has(k))boxCache.set(k,new THREE.BoxGeometry(w,h,d));const m=new THREE.Mesh(boxCache.get(k),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function rod(parent,a,b,r,mat){const v1=new THREE.Vector3(...a),v2=new THREE.Vector3(...b),dist=v1.distanceTo(v2);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,dist,8),mat);m.position.copy(v1.add(v2).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v2.sub(new THREE.Vector3(...a)).normalize());parent.add(m);return m;}
@@ -182,7 +189,7 @@ export function makeCab(scene){
  box(g,3.32,.12,2.9,trim,0,1.34,.10);
  for(const side of [-1,1]){const pillar=box(g,.10,1.74,.12,trim,side*1.52,.43,1.86);pillar.rotation.x=-.14;box(g,.11,.42,2.55,panel,side*1.6,-.82,.24);}
  box(g,3.05,.075,.10,trim,0,1.24,2.0);box(g,3.06,.065,.10,trim,0,-.46,1.67);
- patch(g,[[-1.50,1.20,2.0],[1.50,1.20,2.0],[1.50,-.42,1.69],[-1.50,-.42,1.69]],new THREE.MeshStandardMaterial({color:0xb3d0d8,transparent:true,opacity:.045,roughness:.08,side:THREE.DoubleSide,depthWrite:false}));
+ patch(g,[[-1.50,1.20,2.0],[1.50,1.20,2.0],[1.50,-.42,1.69],[-1.50,-.42,1.69]],new THREE.MeshBasicMaterial({color:0xb3d0d8,transparent:true,opacity:.045,side:THREE.DoubleSide,depthWrite:false}));
  for(const side of [-1,1]){rod(g,[side*.26,-.415,1.705],[side*1.30,-.37,1.73],.013,rubberized);rod(g,[side*.42,-.40,1.715],[side*1.36,-.35,1.745],.010,rubberized);}
  const desk=box(g,3.05,.14,1.0,panel,0,-.78,1.13);desk.rotation.x=.08;
  box(g,3.0,.36,.75,trim,0,-.98,1.15);

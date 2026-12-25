@@ -1,17 +1,16 @@
 import * as THREE from 'three';
-import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=ri3';
-import {buildWorld,point,yawAt,DEST} from './world.js?v=ri3';
-import {initialState,stepPhysics} from './physics.js?v=ri3';
+import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=ri4';
+import {buildWorld,point,yawAt,DEST} from './world.js?v=ri4';
+import {initialState,stepPhysics} from './physics.js?v=ri4';
 const $=id=>document.getElementById(id);
 const canvas=$('world');let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});}catch(e){$('startBtn').textContent='WebGL 2 is unavailable';throw e;}
-const low=matchMedia('(max-width: 800px)').matches;const baseDpr=Math.min(devicePixelRatio||1,low?1:1.25);let renderScale=baseDpr;renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-const scene=new THREE.Scene();scene.background=new THREE.Color('#a3c9df');scene.fog=new THREE.FogExp2('#b3c6ce',.00155);
-const envCanvas=document.createElement('canvas');envCanvas.width=512;envCanvas.height=256;const ec=envCanvas.getContext('2d');const grad=ec.createLinearGradient(0,0,0,256);grad.addColorStop(0,'#6c9bbb');grad.addColorStop(.44,'#d4e8eb');grad.addColorStop(.55,'#bfc6bc');grad.addColorStop(.8,'#506449');grad.addColorStop(1,'#3c4339');ec.fillStyle=grad;ec.fillRect(0,0,512,256);const light=ec.createRadialGradient(310,54,0,310,54,40);light.addColorStop(0,'#fff7e8');light.addColorStop(1,'#fff7e800');ec.fillStyle=light;ec.fillRect(270,14,80,80);const env=new THREE.CanvasTexture(envCanvas);env.mapping=THREE.EquirectangularReflectionMapping;env.colorSpace=THREE.SRGBColorSpace;scene.environment=env;scene.environmentIntensity=.65;
-const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.065,1400);
+const low=matchMedia('(max-width: 800px)').matches;const baseDpr=Math.min(devicePixelRatio||1,low?1:1.25);let renderScale=Math.min(.85,baseDpr);renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=1.04;renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#a3c9df');scene.fog=new THREE.FogExp2('#a3c9df',.004);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.065,650);
 const hemi=new THREE.HemisphereLight(0xe9f5ff,0x7b694c,1.7);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffe9d6,2.7);sun.castShadow=false;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-55,right:55,top:65,bottom:-65,near:.5,far:220});sun.shadow.normalBias=.07;scene.add(sun,sun.target);
-buildWorld(scene);
+const sun=new THREE.DirectionalLight(0xffe9d6,2.7);sun.position.set(-40,85,45);sun.castShadow=false;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-55,right:55,top:65,bottom:-65,near:.5,far:220});sun.shadow.normalBias=.07;scene.add(sun,sun.target);
+const updateScenery=buildWorld(scene);
 const cars=buildTrain(scene),cab=makeCab(scene);
 let state=initialState(),started=false,quickMode=true,paused=false,mode=0,toastTimer,spin=0,lastHud=0,soundOn=true;
 const target=new THREE.Vector3(),desired=new THREE.Vector3(),look=new THREE.Vector3();
@@ -53,15 +52,29 @@ function updateCamera(dt,snap=false){const z=state.position;
  
 }
 document.addEventListener('keydown',e=>{if(!started||!$('modal').hidden)return;const k=e.key.toLowerCase();if('wsadchep'.includes(k))e.preventDefault();if(k==='w')setPower(state.power+1);if(k==='s')setPower(state.power-1);if(k==='a')setBrake(state.brake-1);if(k==='d')setBrake(state.brake+1);if(k==='c'&&!e.repeat)changeView((mode+1)%viewNames.length);if(k==='h'&&!e.repeat)$('horn').click();if(k==='e'&&!e.repeat)$('emergency').click();if(k==='p'&&!e.repeat)$('pause').click();});
-const hornAudio=new Audio('./audio/horn.mp3');hornAudio.preload='auto';
-const rollingAudio=new Audio('./audio/running.mp3');rollingAudio.loop=true;rollingAudio.preload='auto';rollingAudio.volume=0;rollingAudio.preservesPitch=false;
-let audioActivated=false,rollingWanted=false;
-function unlockAudio(){if(!soundOn)return;audioActivated=true;rollingAudio.volume=0;rollingAudio.play().catch(()=>{});}
-function horn(){if(!soundOn){notify('Turn sound on to hear the horn.');return;}hornAudio.currentTime=0;hornAudio.volume=.9;hornAudio.play().catch(()=>notify('Tap Sound on to enable audio.'));}
+const audioBase=new URL('./audio/',import.meta.url);
+const hornAudio=new Audio(new URL('horn.mp3',audioBase));hornAudio.preload='auto';
+const rollingAudio=new Audio(new URL('running.mp3?v=ri4',audioBase));rollingAudio.loop=true;rollingAudio.preload='auto';
+let audioActivated=false,rollingWanted=false,ctx=null,rollGain=null,rollSource=null,rollBuffer=null,hornBuffer=null,loadAudioPromise=null,audioError=false;
+const AudioEngine=window.AudioContext||window.webkitAudioContext;
+function ensureAudio(){
+ if(!AudioEngine)return Promise.resolve();
+ if(!ctx){ctx=new AudioEngine();rollGain=ctx.createGain();rollGain.gain.value=0;rollGain.connect(ctx.destination);}
+ const resumed=ctx.resume().catch(()=>{});
+ if(!loadAudioPromise){loadAudioPromise=Promise.all(['running.mp3?v=ri4','horn.mp3'].map(async file=>{const r=await fetch(new URL(file,audioBase));if(!r.ok)throw Error('Audio unavailable');return ctx.decodeAudioData(await r.arrayBuffer());})).then(([run,horn])=>{rollBuffer=run;hornBuffer=horn;rollSource=ctx.createBufferSource();rollSource.buffer=run;rollSource.loop=true;rollSource.connect(rollGain);rollSource.start();}).catch(()=>{audioError=true;});}
+ return Promise.all([resumed,loadAudioPromise]);
+}
+function unlockAudio(){if(!soundOn)return;audioActivated=true;ensureAudio().catch(()=>{audioError=true;});if(!AudioEngine||audioError){rollingAudio.volume=.8;rollingAudio.muted=false;rollingAudio.play().catch(()=>{});}}
+function horn(){if(!soundOn){notify('Turn sound on to hear the horn.');return;}unlockAudio();if(ctx&&hornBuffer&&ctx.state==='running'){const src=ctx.createBufferSource();src.buffer=hornBuffer;src.connect(ctx.destination);src.start();}else{hornAudio.currentTime=0;hornAudio.volume=.95;hornAudio.play().catch(()=>notify('Tap Sound on to enable audio.'));}}
 $('horn').onclick=horn;
-$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(soundOn));if(soundOn)unlockAudio();else{rollingAudio.pause();hornAudio.pause();rollingWanted=false;}};
-$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';$('pause').setAttribute('aria-pressed',String(paused));if(paused)rollingAudio.pause();else if(soundOn)unlockAudio();};
-function updateAudio(){const speed=Math.abs(state.speed*3.6),want=soundOn&&audioActivated&&started&&!paused&&!state.finished&&$('modal').hidden&&speed>.5;if(!want){rollingAudio.volume=0;if(rollingWanted){rollingAudio.pause();rollingWanted=false;}return;}if(!rollingWanted||rollingAudio.paused){rollingWanted=true;rollingAudio.play().catch(()=>{});}rollingAudio.volume=Math.min(.78,.10+speed/190);rollingAudio.playbackRate=Math.max(.65,Math.min(1.35,.65+speed/170));}
+$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',String(soundOn));if(soundOn)unlockAudio();else{if(rollGain)rollGain.gain.setTargetAtTime(0,ctx.currentTime,.06);rollingAudio.pause();hornAudio.pause();rollingWanted=false;}};
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';$('pause').setAttribute('aria-pressed',String(paused));if(paused){if(rollGain)rollGain.gain.setTargetAtTime(0,ctx.currentTime,.06);rollingAudio.pause();}else if(soundOn)unlockAudio();};
+function updateAudio(){const speed=Math.abs(state.speed*3.6),want=soundOn&&audioActivated&&started&&!paused&&!state.finished&&$('modal').hidden&&speed>.4;
+ const volume=want?Math.min(1.0,.55+speed/110):0,rate=Math.max(.8,Math.min(1.24,.8+speed/220));
+ if(ctx&&rollSource&&!audioError){rollGain.gain.setTargetAtTime(volume,ctx.currentTime,.08);rollSource.playbackRate.setTargetAtTime(rate,ctx.currentTime,.12);if(!rollingAudio.paused)rollingAudio.pause();}
+ else if(!AudioEngine||audioError){if(want){rollingAudio.volume=volume;rollingAudio.playbackRate=rate;if(rollingAudio.paused)rollingAudio.play().catch(()=>{});}else rollingAudio.pause();}
+ $('audioStatus').textContent=!soundOn?'Audio off':!audioActivated?'Audio waiting for start':ctx?.state==='suspended'?'Audio blocked — toggle Sound':ctx&&rollSource?(want?'Running audio active':'Audio ready'):audioError?'Audio fallback':!AudioEngine?'Audio ready':'Loading sound…';
+}
 $('quality').onchange=()=>{const q=$('quality').value;stable=0;setScale(q==='smooth'?Math.min(.65,baseDpr):q==='high'?baseDpr:Math.min(renderScale,baseDpr));};
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);frameCamera();updateCamera(1,true);if(!$('advancedPanel').hidden)showSystems(true);});
 reset();frameCamera();$('startBtn').disabled=false;$('manualBtn').disabled=false;$('startBtn').textContent='Quick start';
@@ -76,8 +89,8 @@ renderer.setAnimationLoop(now=>{const realDt=(now-prev)/1000;const dt=Math.min(.
    if(fps<43&&renderScale>.50){setScale(Math.max(.50,renderScale*.82));stable=0;}
    else if(fps>57){if(++stable>=3&&renderScale<baseDpr){setScale(Math.min(baseDpr,renderScale*1.08));stable=0;}}else stable=0;
   }
-  $('fps').textContent=Math.round(fps)+' FPS';$('renderStats').textContent=renderer.info.render.calls+' draw calls · '+Math.round(renderScale*100)+'% scale';frames=0;sampleStart=now;
+  $('fps').textContent=Math.round(fps)+' FPS';$('renderStats').textContent=renderer.info.render.calls+' draw calls · '+renderer.info.render.triangles+' triangles · '+Math.round(renderScale*100)+'% scale';frames=0;sampleStart=now;
  }}else{frames=0;sampleStart=now;}
 if(started&&!paused&&!state.finished&&$('modal').hidden){const steps=Math.ceil(dt/.025);for(let k=0;k<steps;k++)stepPhysics(state,dt/steps);spin+=state.speed*dt/.50;if(state.position>=DEST-25&&state.position<=DEST+25&&Math.abs(state.speed)<.35){state.finished=true;state.speed=0;state.power=0;state.brake=5;modal('Journey complete','You stopped at Pine Grove. Well driven! Use Reset to run another service.');}else if(state.position>DEST+105){state.finished=true;state.speed=0;state.power=0;state.brake=5;modal('Platform overshot','You passed the stopping point. Reset the journey and begin braking earlier.');}}
- updateTrain();updateCamera(dt);if(now-lastHud>125){hud();updateAudio();if(mode===1)cab.update(Math.abs(state.speed*3.6),state.power,state.brake,state.panto?25:0);lastHud=now;}renderer.render(scene,camera);
+ updateTrain();updateCamera(dt);updateScenery(camera.position.z);if(now-lastHud>125){hud();updateAudio();if(mode===1)cab.update(Math.abs(state.speed*3.6),state.power,state.brake,state.panto?25:0);lastHud=now;}renderer.render(scene,camera);
 });
