@@ -29,7 +29,7 @@ function bogie(parent,z){const g=new THREE.Group();g.position.z=z;parent.add(g);
     rod(g,[side*1.13,.9,a],[side*1.13,.65,0],.055,metal);
   }}for(const side of [-1,1]){box(g,.18,.24,2.9,metal,side*1.15,.55,0);cylinder(g,.25,.14,black,side*1.25,.73,0);}return {g,wheels};
 }
-function underframe(g){box(g,2.55,.36,21.4,black,0,1.1,0);for(let i=-2;i<=2;i++){box(g,1.9,.38,1.8,i%2?roof:black,0,.88,i*1.9);for(const side of [-1,1]){for(let j=0;j<5;j++)box(g,.025,.25,.05,metal,side*.97,.91,i*1.9-.65+j*.27);}}for(const z of [-11.35,11.35])box(g,1.0,.33,.65,rubber,0,.81,z);}
+function underframe(g,isCab){box(g,2.55,.36,21.4,black,0,1.1,0);for(let i=-2;i<=2;i++){box(g,1.9,.38,1.8,i%2?roof:black,0,.88,i*1.9);for(const side of [-1,1]){for(let j=0;j<5;j++)box(g,.025,.25,.05,metal,side*.97,.91,i*1.9-.65+j*.27);}}for(const z of (isCab?[-11.35]:[-11.35,11.35]))box(g,1.0,.33,.65,rubber,0,.81,z);}
 function roofEquipment(g,powered){for(const z of [-5.5,3.7]){box(g,1.9,.23,2.3,roof,0,4.39,z);for(let i=0;i<7;i++)box(g,1.62,.035,.12,black,0,4.53,z-.87+i*.29);}let panto=null;if(powered){for(const x of [-.58,.58]){cylinder(g,.13,.22,silver,x,4.45,-2.4,'y');for(let i=0;i<3;i++)cylinder(g,.16,.025,black,x,4.4+i*.06,-2.4,'y');}box(g,1.65,.13,1.12,black,0,4.48,-2.4);panto=new THREE.Group();panto.position.set(0,4.53,-2.4);g.add(panto);}return panto;}
 export function posePantograph(panto,raised){if(!panto)return;const state=raised?'up':'down';if(panto.userData.pose===state)return;panto.userData.pose=state;while(panto.children.length){const m=panto.children[0];panto.remove(m);m.geometry?.dispose();}const h=raised?1.65:.18;for(let s of [-1,1]){const x=s*.42;rod(panto,[x,0,-.39],[x,h*.52,.52],.045,metal);rod(panto,[x,h*.52,.52],[x,h,-.22],.047,metal);}rod(panto,[-.85,h,-.22],[.85,h,-.22],.045,black);}
 function sides(g,isCab){const end=isCab?7.65:10.6;
@@ -53,13 +53,23 @@ function sides(g,isCab){const end=isCab?7.65:10.6;
   badge(g,isCab?'R A V R A I L':'R A V R A I L  ·  EXPRESS',side,-2.7,1.88,isCab?3.0:4.3);
  }
 }
+function upperSkin(g,sections,from,to,material,lift=.045){
+  const pos=[],idx=[],n=to-from+1;
+  for(const [z,w,b,t] of sections)for(let i=from;i<=to;i++){
+    const [x,y]=profile[i];pos.push(x*w*(1+lift*.12),b+y*(t-b)+lift,z+lift*.45);
+  }
+  for(let j=0;j<sections.length-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i;idx.push(a,a+n,a+1,a+1,a+n,a+n+1);}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();material.side=THREE.DoubleSide;const m=new THREE.Mesh(geo,material);g.add(m);
+}
 function cabNose(g){
-  // Tapered nose and sloping black mask; custom geometry, no imported assets.
-  loft(g,[[7.75,1.63,1.23,4.20],[8.55,1.59,1.25,4.16],[9.30,1.51,1.26,3.91],[10.0,1.35,1.32,3.55],[10.72,1.05,1.46,2.87],[11.12,.62,1.67,2.28],[11.21,.12,1.87,2.03]],orange);
-  patch(g,[[-1.03,3.90,8.87],[1.03,3.90,8.87],[1.03,2.87,10.48],[-1.03,2.87,10.48]],charcoal);
-  patch(g,[[-.91,3.78,9.00],[.91,3.78,9.00],[.86,3.14,10.05],[-.86,3.14,10.05]],glass);
-  rod(g,[-.025,3.77,9.02],[-.025,3.14,10.1],.026,black);
-  for(const x of [-.55,.55]){rod(g,[x-.18,3.19,10.0],[x+.1,3.66,9.2],.024,black);rod(g,[x-.24,3.31,9.84],[x+.02,3.78,9.08],.015,black);}
+  const sections=[[7.75,1.63,1.23,4.20],[8.55,1.59,1.25,4.16],[9.30,1.51,1.26,3.91],[10.0,1.35,1.32,3.55],[10.72,1.05,1.46,2.87],[11.12,.62,1.67,2.28],[11.21,.12,1.87,2.03]];
+  loft(g,sections,orange);
+  // Placed directly on the tapered shell rather than a flat, intersecting plane.
+  upperSkin(g,sections.slice(1,5),4,9,charcoal,.047);
+  const windshield=paint(0x527681,.16,.35);
+  upperSkin(g,[[8.83,1.56,1.254,4.067],[9.30,1.51,1.26,3.91],[10.0,1.35,1.32,3.55],[10.22,1.258,1.363,3.342]],5,8,windshield,.085);
+  rod(g,[0,4.16,8.85],[0,3.43,10.25],.022,black);
+  for(const x of [-.62,.62]){rod(g,[x*.80,3.47,10.21],[x,3.99,9.27],.018,black);rod(g,[x*.78,3.58,10.09],[x*.92,4.02,9.19],.014,black);}
   const headlightMeshes=[];
   for(const side of [-1,1]){
     patch(g,[[side*1.32,3.13,9.85],[side*.91,3.05,10.49],[side*.61,2.56,10.94],[side*.90,2.51,10.7]],charcoal);
@@ -76,7 +86,7 @@ function makeCar(isCab,powered){const g=new THREE.Group(),end=isCab?7.80:11.18;
  sides(g,isCab);
  // Gray roof panels, rounded roof body remains visible at both shoulders.
  box(g,1.88,.10,isCab?18.0:21.45,roof,0,4.32,isCab?-1.4:0);
- underframe(g);const b=[bogie(g,-7.4),bogie(g,7.4)];const panto=roofEquipment(g,powered);const lightMeshes=isCab?cabNose(g):[];
+ underframe(g,isCab);const b=[bogie(g,-7.4),bogie(g,7.4)];const panto=roofEquipment(g,powered);const lightMeshes=isCab?cabNose(g):[];
  if(!isCab){box(g,1.15,2.5,.13,rubber,0,2.56,11.22);box(g,1.15,2.5,.13,rubber,0,2.56,-11.22);box(g,.79,1.98,.18,metal,0,2.56,11.3);box(g,.79,1.98,.18,metal,0,2.56,-11.3);}
  return {g,b,panto,lightMeshes};
 }
@@ -86,7 +96,7 @@ export function makeCab(scene){const g=new THREE.Group();scene.add(g);g.visible=
  // Local cab origin at pilot's eye. The windows are open in the geometry and framed.
  box(g,3.08,.18,3.15,trim,0,-1.24,.03);box(g,3.08,.16,3.15,panel,0,1.15,.03);
  for(const s of [-1,1]){box(g,.16,1.32,.18,trim,s*1.46,.33,1.21);box(g,.14,.60,2.70,panel,s*1.49,-.75,.02);box(g,.14,.26,2.7,trim,s*1.49,.98,.02);box(g,.12,.8,.11,trim,s*1.49,.35,-.65);}
- box(g,2.92,.14,.16,trim,0,.99,1.24);box(g,2.92,.15,.18,trim,0,-.20,1.24);box(g,.074,1.16,.12,trim,.01,.38,1.24);
+ box(g,2.92,.14,.16,trim,0,.99,1.24);box(g,2.92,.15,.18,trim,0,-.20,1.24);box(g,.045,1.16,.08,trim,.01,.38,1.24);
  patch(g,[[-1.38,.93,1.25],[1.38,.93,1.25],[1.38,-.14,1.25],[-1.38,-.14,1.25]],cabGlass);
  for(const x of [-.78,.53]){rod(g,[x-.28,-.13,1.23],[x+.32,.71,1.23],.025,black);}
  const desk=box(g,2.95,.27,1.05,panel,0,-.55,.94);desk.rotation.x=.10;
@@ -97,5 +107,6 @@ export function makeCab(scene){const g=new THREE.Group();scene.add(g);g.visible=
  for(const x of [-.92,.9]){const handle=new THREE.Group();handle.position.set(x,-.42,.58);rod(handle,[0,0,0],[0,.21,.04],.035,metal);box(handle,.18,.11,.15,x<0?black:orange,0,.22,.04);g.add(handle);handle.name=x<0?'power-handle':'brake-handle';}
  for(let i=0;i<6;i++)cylinder(g,.045,.026,i%3===0?orange:silver,-.45+i*.18,-.42,.53,'y');
  box(g,.64,.19,.56,upholstery,-.65,-.90,-.35);box(g,.64,.70,.13,upholstery,-.65,-.57,-.68);
+ const fill=new THREE.PointLight(0xdce9ef,3.6,4);fill.position.set(0,.75,-.35);g.add(fill);
  let last='';return {g,update(speed,power,brake,voltage){g.getObjectByName('power-handle').rotation.x=-.5+power/8;g.getObjectByName('brake-handle').rotation.x=-.5+brake/5;const key=[Math.round(speed),power,brake,voltage].join();if(key===last)return;last=key;ctx.fillStyle='#111f29';ctx.fillRect(0,0,512,220);ctx.fillStyle='#adc7cc';ctx.font='24px monospace';ctx.fillText('SPEED',20,30);ctx.fillStyle='#ccf1b6';ctx.font='bold 92px monospace';ctx.fillText(String(Math.round(speed)),20,125);ctx.font='25px monospace';ctx.fillText('km/h',200,120);ctx.fillStyle='#ffe0a3';ctx.font='21px monospace';ctx.fillText('P'+power+'  BRK '+brake+'   '+voltage+' kV',20,191);tex.needsUpdate=true;}};
 }

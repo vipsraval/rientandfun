@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=2';
-import {buildWorld,point,yawAt,DEST} from './world.js?v=2';
-import {initialState,stepPhysics} from './physics.js?v=2';
+import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=3';
+import {buildWorld,point,yawAt,DEST} from './world.js?v=3';
+import {initialState,stepPhysics} from './physics.js?v=3';
 const $=id=>document.getElementById(id);
 const canvas=$('world');let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});}catch(e){$('startBtn').textContent='WebGL 2 is unavailable';throw e;}
@@ -37,10 +37,10 @@ $('reset').onclick=reset;
 $('helpBtn').onclick=()=>modal('Driving the RavRail Express','Raise pantograph, close main breaker, select Forward, release Parking brake and Train brake. Move Master Controller to P1–P8. W/S power, A/D brake, C camera, H horn, E emergency. To stop, coast then apply service brake. Loco pilot view is available from the View menu. Stop within 25 m of Pine Grove marker.');
 $('closeModal').onclick=()=>{$('modal').hidden=true;};
 $('startBtn').onclick=()=>{started=true;$('welcome').hidden=true;notify('Prepare the train using the systems switches.');};
-function updateTrain(){cars.forEach((car,i)=>{const z=state.position-i*CAR_SPACING,rot=yawAt(z);car.g.position.copy(point(z));car.g.rotation.y=rot+(car.reverse?Math.PI:0);for(const b of car.b){b.g.rotation.y=yawAt(z+b.g.position.z)*(car.reverse?-1:1)-rot*(car.reverse?-1:1);for(const w of b.wheels)w.rotation.x=spin;}});if(mode===1){cab.g.position.copy(point(state.position+8.35,-.40));cab.g.position.y=3.5;cab.g.rotation.y=yawAt(state.position);cab.update(Math.abs(state.speed*3.6),state.power,state.brake,state.panto?25:0);}}
-function frameCamera(){const deskHeight=document.querySelector('.desk').offsetHeight;camera.setViewOffset(innerWidth,innerHeight,0,mode===1?0:deskHeight*.35,innerWidth,innerHeight);}
+function updateTrain(){cars.forEach((car,i)=>{const z=state.position-i*CAR_SPACING,rot=yawAt(z);car.g.position.copy(point(z));car.g.rotation.y=rot+(car.reverse?Math.PI:0);for(const b of car.b){b.g.rotation.y=yawAt(z+b.g.position.z)*(car.reverse?-1:1)-rot*(car.reverse?-1:1);for(const w of b.wheels)w.rotation.x=spin;}});if(mode===1){cab.g.position.copy(point(state.position+8.35,0));cab.g.position.y=3.5;cab.g.rotation.y=yawAt(state.position);cab.update(Math.abs(state.speed*3.6),state.power,state.brake,state.panto?25:0);}}
+function frameCamera(){camera.fov=mode===1?70:55;camera.updateProjectionMatrix();const deskHeight=document.querySelector('.desk').offsetHeight;camera.setViewOffset(innerWidth,innerHeight,0,mode===1?0:deskHeight*.35,innerWidth,innerHeight);}
 function updateCamera(dt,snap=false){const z=state.position;
- if(mode===1){desired.copy(cab.g.position);look.copy(point(z+90,-.4));look.y=3.35;}
+ if(mode===1){desired.copy(point(z+7.60,-.40));desired.y=3.6;look.copy(point(z+90,-.4));look.y=-6.5;}
  else if(mode===0){desired.copy(point(z+22,-13.5));desired.y=6.2;look.copy(point(z-11));look.y=2.6;}
  else if(mode===2){desired.copy(point(z-28,16));desired.y=10;look.copy(point(z+7));look.y=2.5;}
  else if(mode===3){const anchor=Math.floor(z/90)*90+44;desired.copy(point(anchor,-13));desired.y=3.1;look.copy(point(z-2));look.y=2.3;}
@@ -57,6 +57,6 @@ $('horn').onclick=horn;
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);frameCamera();updateCamera(1,true);});
 reset();frameCamera();$('startBtn').disabled=false;$('startBtn').textContent='Enter driving cab';// Initial exterior view showcases the original model.
 $('startBtn').onclick=()=>{started=true;$('welcome').hidden=true;changeView(1);notify('Prepare the train using the systems switches. Use View for the exterior.');};
-let prev=performance.now();renderer.setAnimationLoop(now=>{const dt=Math.min(.05,Math.max(.001,(now-prev)/1000));prev=now;if(started&&!state.finished&&$('modal').hidden){stepPhysics(state,dt);spin+=state.speed*dt/.50;if(state.position>=DEST-25&&state.position<=DEST+25&&Math.abs(state.speed)<.35){state.finished=true;state.speed=0;state.power=0;state.brake=5;modal('Journey complete','You stopped at Pine Grove. Well driven! Use Reset to run another service.');}else if(state.position>DEST+105){state.finished=true;state.speed=0;state.power=0;state.brake=5;modal('Platform overshot','You passed the stopping point. Reset the journey and begin braking earlier.');}}
+let prev=performance.now();renderer.setAnimationLoop(now=>{const dt=Math.min(.25,Math.max(.001,(now-prev)/1000));prev=now;if(started&&!state.finished&&$('modal').hidden){const steps=Math.ceil(dt/.025);for(let k=0;k<steps;k++)stepPhysics(state,dt/steps);spin+=state.speed*dt/.50;if(state.position>=DEST-25&&state.position<=DEST+25&&Math.abs(state.speed)<.35){state.finished=true;state.speed=0;state.power=0;state.brake=5;modal('Journey complete','You stopped at Pine Grove. Well driven! Use Reset to run another service.');}else if(state.position>DEST+105){state.finished=true;state.speed=0;state.power=0;state.brake=5;modal('Platform overshot','You passed the stopping point. Reset the journey and begin braking earlier.');}}
  updateTrain();updateCamera(dt);const p=point(state.position);sun.position.set(p.x-30,85,p.z+45);sun.target.position.copy(p);sun.target.updateMatrixWorld();if(now-lastHud>125){hud();lastHud=now;}renderer.render(scene,camera);
 });
