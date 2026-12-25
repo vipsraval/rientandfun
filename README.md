@@ -4,7 +4,7 @@ A home for original browser games and simulations.
 
 ## Phase 1: RavRail
 
-Open `games/ravrail/` to play a basic railway driving simulation with a procedural track, interactive locomotive, throttle, brakes, camera controls and basic speed physics.
+Open `games/ravrail/` to drive an original streamlined five-car electric express with an interactive loco-pilot cab, five camera views, overhead electrification, detailed bogies and a notched power/brake desk. Raise the pantograph, close the main breaker, select Forward, release both brakes and apply traction. W/S controls power; A/D controls service brake; C changes view; H sounds the horn; E applies emergency braking. The route and rolling stock are fictional and physics are illustrative, not calibrated to a real train.
 
 ## Publish with GitHub Pages
 
