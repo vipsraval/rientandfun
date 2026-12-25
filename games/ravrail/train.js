@@ -77,40 +77,42 @@ function bogie(parent,z){const g=new THREE.Group();g.position.z=z;parent.add(g);
 function underframe(g,isCab){box(g,2.55,.36,21.4,black,0,1.1,0);for(let i=-2;i<=2;i++){box(g,1.9,.38,1.8,i%2?roof:black,0,.88,i*1.9);for(const side of [-1,1]){for(let j=0;j<5;j++)box(g,.025,.25,.05,metal,side*.97,.91,i*1.9-.65+j*.27);}}for(const z of (isCab?[-11.35]:[-11.35,11.35]))box(g,1.0,.33,.65,rubber,0,.81,z);}
 function roofEquipment(g,powered){for(const z of [-5.5,3.7]){box(g,1.9,.23,2.3,roof,0,4.39,z);for(let i=0;i<7;i++)box(g,1.62,.035,.12,black,0,4.53,z-.87+i*.29);}let panto=null;if(powered){for(const x of [-.58,.58]){cylinder(g,.13,.22,silver,x,4.45,-2.4,'y');for(let i=0;i<3;i++)cylinder(g,.16,.025,black,x,4.4+i*.06,-2.4,'y');}box(g,1.65,.13,1.12,black,0,4.48,-2.4);panto=new THREE.Group();panto.position.set(0,4.53,-2.4);g.add(panto);}return panto;}
 export function posePantograph(panto,raised){if(!panto)return;const state=raised?'up':'down';if(panto.userData.pose===state)return;panto.userData.pose=state;while(panto.children.length){const m=panto.children[0];panto.remove(m);m.geometry?.dispose();}const h=raised?1.65:.18;for(let s of [-1,1]){const x=s*.42;rod(panto,[x,0,-.39],[x,h*.52,.52],.045,metal);rod(panto,[x,h*.52,.52],[x,h,-.22],.047,metal);}rod(panto,[-.85,h,-.22],[.85,h,-.22],.045,black);batchStatic(panto);}
+// High-resolution side skins replace hundreds of tiny overlapping boxes.
+// The body, nose, wheels, steps and roof are still actual 3D geometry.
+const sideSkins=new Map();
+function sideSkin(isCab,side){
+ const key=isCab+':'+side;if(sideSkins.has(key))return sideSkins.get(key);
+ const end=isCab?7.75:10.85,start=-10.68,length=end-start,top=3.76,bottom=1.20;
+ const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=320;const ctx=canvas.getContext('2d');
+ function X(z){return (side<0?(z-start):(end-z))/length*canvas.width;}
+ function Y(y){return (top-y)/(top-bottom)*canvas.height;}
+ function rect(z,y,w,h,color){const x0=X(z-w/2),x1=X(z+w/2);ctx.fillStyle=color;ctx.fillRect(Math.min(x0,x1),Y(y+h/2),Math.abs(x1-x0),h/(top-bottom)*canvas.height);}
+ const paint=ctx.createLinearGradient(0,0,0,canvas.height);paint.addColorStop(0,'#555b5c');paint.addColorStop(.65,'#494e50');paint.addColorStop(1,'#333739');ctx.fillStyle=paint;ctx.fillRect(0,0,canvas.width,canvas.height);
+ rect((end+start)/2,2.01,length,.20,'#e77224');rect((end+start)/2,1.40,length,.25,'#3b3e40');
+ for(let z=-8.15;z<end-1.7;z+=1.95){
+  rect(z,3,1.90,1.12,'#20292c');rect(z,3,1.80,1.03,'#a0a7a9');
+  const grad=ctx.createLinearGradient(0,Y(3.48),0,Y(2.52));grad.addColorStop(0,'#66818d');grad.addColorStop(.25,'#3b5661');grad.addColorStop(.55,'#243c45');grad.addColorStop(1,'#172c37');rect(z,3,1.72,.96,grad);
+  rect(z+.25,3,.035,.96,'#172c37');rect(z,3.42,1.70,.025,'#a7b5ba');
+ }
+ for(const z of [-9.72,isCab?6.83:9.72]){
+  rect(z,2.49,1.02,2.47,'#232a2c');rect(z,2.49,.94,2.39,'#c3c8c9');const door=ctx.createLinearGradient(0,Y(3.64),0,Y(1.33));door.addColorStop(0,'#80878a');door.addColorStop(1,'#565d61');rect(z,2.49,.86,2.32,door);rect(z,3.11,.60,1.04,'#1f2b31');rect(z,3.11,.53,.95,'#344e59');rect(z+.29,2.23,.045,.25,'#d6dce0');rect(z,1.37,.79,.025,'#999fa0');
+ }
+ for(let j=-4;j<=4;j++){const z=j*1.7;rect(z,1.61,1.35,.31,'#7b8181');for(let k=0;k<4;k++)rect(z,1.52+k*.065,1.15,.022,'#262d2f');}
+ ctx.font='bold 19px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f0d9b3';ctx.fillText('RI RAILWAYS',X(-2.75),Y(1.94));
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=2;const m=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide});sideSkins.set(key,m);return m;
+}
 function sides(g,isCab){
- const end=isCab?7.75:10.85;
+ const end=isCab?7.75:10.85,length=end+10.68;
  for(const side of [-1,1]){
-  const x=side*1.63;
-  // Slightly inset painted panels with rubber glazing gaskets, aluminum edges and individual windows.
-  box(g,.02,2.17,end+10.68,darkGray,x,2.53,(end-10.68)/2);
-  box(g,.036,.20,end+10.65,orange,x+side*.018,2.01,(end-10.65)/2);
-  box(g,.028,.26,end+10.65,sill,x+side*.009,1.40,(end-10.65)/2);
-  for(let z=-8.15;z<end-1.7;z+=1.95){
-   box(g,.045,1.12,1.90,gasket,x+side*.020,3.00,z);
-   box(g,.050,1.03,1.80,windowTrim,x+side*.038,3.00,z);
-   box(g,.064,.96,1.72,glass,x+side*.047,3.00,z);
-   // Divided glazing, subtle reflective band and passenger-seat silhouettes.
-   box(g,.068,.96,.035,gasket,x+side*.052,3.00,z+.25);
-   box(g,.069,.025,1.70,windowTrim,x+side*.053,3.42,z);
-  }
+  const panel=new THREE.Mesh(new THREE.PlaneGeometry(length,2.56),sideSkin(isCab,side));panel.rotation.y=side*Math.PI/2;panel.position.set(side*1.659,2.48,(end-10.68)/2);g.add(panel);
   for(const z of [-9.72,isCab?6.83:9.72]){
-    box(g,.025,2.47,1.02,gasket,x+side*.032,2.49,z);
-    box(g,.035,2.39,.94,silver,x+side*.041,2.49,z);
-    box(g,.044,2.32,.86,grayBody,x+side*.053,2.49,z);
-    box(g,.047,1.04,.60,gasket,x+side*.058,3.11,z);
-    box(g,.055,.95,.53,glass,x+side*.070,3.11,z);
-    box(g,.062,.25,.045,metal,x+side*.081,2.23,z+.29);
-    box(g,.066,.025,.79,metal,x+side*.079,1.37,z);
-    for(let j=0;j<3;j++)box(g,.36,.055,.81,metal,side*(1.38+j*.09),.88+j*.15,z);
-    rod(g,[side*1.72,1.55,z+.58],[side*1.72,3.55,z+.58],.019,silver);
+   for(let j=0;j<3;j++)box(g,.36,.055,.81,metal,side*(1.38+j*.09),.88+j*.15,z);
+   rod(g,[side*1.72,1.55,z+.58],[side*1.72,3.55,z+.58],.019,silver);
   }
   if(isCab){
-    patch(g,[[side*1.643,2.62,7.45],[side*1.643,3.56,7.45],[side*1.54,3.62,8.25],[side*1.54,2.82,8.48]],gasket);
-    patch(g,[[side*1.66,2.72,7.52],[side*1.66,3.48,7.52],[side*1.56,3.54,8.15],[side*1.56,2.90,8.37]],glass);
+   patch(g,[[side*1.643,2.62,7.45],[side*1.643,3.56,7.45],[side*1.54,3.62,8.25],[side*1.54,2.82,8.48]],gasket);
+   patch(g,[[side*1.66,2.72,7.52],[side*1.66,3.48,7.52],[side*1.56,3.54,8.15],[side*1.56,2.90,8.37]],glass);
   }
-  // Maintenance access panels, ventilation slats and an original RI nameplate.
-  for(let j=-4;j<=4;j++){const z=j*1.7;box(g,.023,.31,1.35,grayBody,x+side*.012,1.61,z);for(let k=0;k<4;k++)box(g,.032,.022,1.15,black,x+side*.031,1.52+k*.065,z);}
-  badge(g,'RI RAILWAYS',side,-2.75,1.92,2.85);
  }
 }
 function upperSkin(g,sections,from,to,material,lift=.045){
@@ -128,7 +130,7 @@ function curveSection(keys,z){
 }
 function rows(keys,from,to,n=30){return Array.from({length:n+1},(_,i)=>curveSection(keys,from+(to-from)*i/n));}
 function roundedPanel(g,w,h,material,x,y,z,rx=0,ry=0){
- const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),material);mesh.scale.set(w/2,h/2,.055);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,0);g.add(mesh);return mesh;
+ const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,12,6),material);mesh.scale.set(w/2,h/2,.055);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,0);g.add(mesh);return mesh;
 }
 function cabNose(g){
  const keys=[[7.70,1.63,1.18,4.32],[8.21,1.63,1.18,4.30],[8.75,1.61,1.19,4.17],[9.30,1.57,1.20,3.90],[9.82,1.51,1.21,3.57],[10.28,1.44,1.23,3.12],[10.65,1.33,1.29,2.77],[10.94,1.22,1.36,2.47],[11.13,1.07,1.47,2.22],[11.21,.88,1.61,2.01]];

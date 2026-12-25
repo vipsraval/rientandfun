@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=ri5';
-import {buildWorld,point,yawAt,DEST} from './world.js?v=ri5';
-import {initialState,stepPhysics} from './physics.js?v=ri5';
+import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=ri6';
+import {buildWorld,point,yawAt,DEST} from './world.js?v=ri6';
+import {initialState,stepPhysics} from './physics.js?v=ri6';
 const $=id=>document.getElementById(id);
 const canvas=$('world');let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});}catch(e){$('startBtn').textContent='WebGL 2 is unavailable';throw e;}
-const low=matchMedia('(max-width: 800px)').matches;const baseDpr=Math.min(devicePixelRatio||1,low?1:1.25);const pixelBudget=Math.min(baseDpr,Math.sqrt(1000000/(innerWidth*innerHeight)));let renderScale=Math.min(.95,pixelBudget);renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;renderer.toneMappingExposure=1.04;renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const gl=renderer.getContext(),gpuExt=gl.getExtension('WEBGL_debug_renderer_info');const gpuName=gpuExt?gl.getParameter(gpuExt.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);$('gpuInfo').textContent='GPU: '+gpuName;
+const low=matchMedia('(max-width: 800px)').matches;const baseDpr=Math.min(devicePixelRatio||1,low?1:1.25);const pixelBudget=Math.min(baseDpr,Math.sqrt(1000000/(innerWidth*innerHeight)));let renderScale=Math.min(.8,pixelBudget);renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;renderer.toneMappingExposure=1.04;renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#a3c9df');scene.fog=new THREE.FogExp2('#a3c9df',.0055);
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,480);
 const hemi=new THREE.HemisphereLight(0xe9f5ff,0x7b694c,1.7);scene.add(hemi);
@@ -57,7 +58,7 @@ const audioBase=new URL('./audio/',import.meta.url);
 const hornAudio=new Audio(new URL('horn.mp3',audioBase));hornAudio.preload='auto';
 const rollingAudio=new Audio(new URL('running.mp3?v=ri4',audioBase));rollingAudio.loop=true;rollingAudio.preload='auto';
 let audioActivated=false,rollingWanted=false,ctx=null,rollGain=null,rollSource=null,rollBuffer=null,hornBuffer=null,loadAudioPromise=null,audioError=false;
-const AudioEngine=window.AudioContext||window.webkitAudioContext;
+const AudioEngine=window.AudioContext||window.webkitAudioContext;document.addEventListener('visibilitychange',()=>{if(document.hidden){if(rollGain)rollGain.gain.setTargetAtTime(0,ctx.currentTime,.03);rollingAudio.pause();}else if(audioActivated&&soundOn)unlockAudio();});
 function ensureAudio(){
  if(!AudioEngine)return Promise.resolve();
  if(!ctx){ctx=new AudioEngine();rollGain=ctx.createGain();rollGain.gain.value=0;rollGain.connect(ctx.destination);}
@@ -76,7 +77,7 @@ function updateAudio(){const speed=Math.abs(state.speed*3.6),want=soundOn&&audio
  else if(!AudioEngine||audioError){if(want){rollingAudio.volume=volume;rollingAudio.playbackRate=rate;if(rollingAudio.paused)rollingAudio.play().catch(()=>{});}else rollingAudio.pause();}
  $('audioStatus').textContent=!soundOn?'Audio off':!audioActivated?'Audio waiting for start':ctx?.state==='suspended'?'Audio blocked — toggle Sound':ctx&&rollSource?(want?'Running audio active':'Audio ready'):audioError?'Audio fallback':!AudioEngine?'Audio ready':'Loading sound…';
 }
-$('quality').onchange=()=>{const q=$('quality').value;stable=0;setScale(q==='smooth'?Math.min(.65,baseDpr):q==='high'?baseDpr:Math.min(renderScale,baseDpr));};
+$('quality').onchange=()=>{const q=$('quality').value;stable=0;setScale(q==='smooth'?Math.min(.55,baseDpr):q==='high'?baseDpr:Math.min(renderScale,baseDpr));};
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);frameCamera();updateCamera(1,true);if(!$('advancedPanel').hidden)showSystems(true);});
 reset();frameCamera();$('startBtn').disabled=false;$('manualBtn').disabled=false;$('startBtn').textContent='Quick start';
 function begin(manual){started=true;quickMode=!manual;$('welcome').hidden=true;changeView(0);unlockAudio();if(manual){showSystems(true);notify('Configure locomotive systems before departure.');}else ready();}
@@ -84,10 +85,10 @@ $('startBtn').onclick=()=>begin(false);$('manualBtn').onclick=()=>begin(true);
 // Automatically reduce internal resolution if the device cannot sustain fluid frames.
 let prev=performance.now(),sampleStart=prev,frames=0,stable=0,fps=0,slowWindows=0;const tick=1/120;
 function setScale(value){renderScale=value;renderer.setPixelRatio(value);}
-renderer.setAnimationLoop(now=>{const realDt=(now-prev)/1000;const dt=Math.min(.5,Math.max(.001,realDt));prev=now;
+renderer.setAnimationLoop(now=>{if(document.hidden){prev=now;sampleStart=now;frames=0;accumulator=0;previousPosition=state.position;return;}const realDt=(now-prev)/1000;const dt=Math.min(.5,Math.max(.001,realDt));prev=now;
  if(realDt>0&&!document.hidden&&started&&!paused){frames++;if(now-sampleStart>=2000){fps=frames*1000/(now-sampleStart);const q=$('quality').value;
   if(q==='auto'){
-   if(fps<27&&renderScale>.60){if(++slowWindows>=2){setScale(Math.max(.60,renderScale*.88));slowWindows=0;}stable=0;}
+   if(fps<27&&renderScale>.50){if(++slowWindows>=2){setScale(Math.max(.50,renderScale*.88));slowWindows=0;}stable=0;}
    else if(fps>52){slowWindows=0;if(++stable>=4&&renderScale<pixelBudget){setScale(Math.min(pixelBudget,renderScale*1.06));stable=0;}}else{stable=0;slowWindows=0;}
   }
   $('fps').textContent=Math.round(fps)+' FPS';$('renderStats').textContent=renderer.info.render.calls+' draw calls · '+renderer.info.render.triangles+' triangles · '+Math.round(renderScale*100)+'% scale';frames=0;sampleStart=now;
