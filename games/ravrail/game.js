@@ -1,17 +1,18 @@
 import * as THREE from 'three';
-import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=ri4';
-import {buildWorld,point,yawAt,DEST} from './world.js?v=ri4';
-import {initialState,stepPhysics} from './physics.js?v=ri4';
+import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=ri5';
+import {buildWorld,point,yawAt,DEST} from './world.js?v=ri5';
+import {initialState,stepPhysics} from './physics.js?v=ri5';
 const $=id=>document.getElementById(id);
 const canvas=$('world');let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});}catch(e){$('startBtn').textContent='WebGL 2 is unavailable';throw e;}
-const low=matchMedia('(max-width: 800px)').matches;const baseDpr=Math.min(devicePixelRatio||1,low?1:1.25);let renderScale=Math.min(.85,baseDpr);renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=1.04;renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-const scene=new THREE.Scene();scene.background=new THREE.Color('#a3c9df');scene.fog=new THREE.FogExp2('#a3c9df',.004);
-const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.065,650);
+const low=matchMedia('(max-width: 800px)').matches;const baseDpr=Math.min(devicePixelRatio||1,low?1:1.25);const pixelBudget=Math.min(baseDpr,Math.sqrt(1000000/(innerWidth*innerHeight)));let renderScale=Math.min(.95,pixelBudget);renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;renderer.toneMappingExposure=1.04;renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#a3c9df');scene.fog=new THREE.FogExp2('#a3c9df',.0055);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,480);
 const hemi=new THREE.HemisphereLight(0xe9f5ff,0x7b694c,1.7);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe9d6,2.7);sun.position.set(-40,85,45);sun.castShadow=false;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-55,right:55,top:65,bottom:-65,near:.5,far:220});sun.shadow.normalBias=.07;scene.add(sun,sun.target);
 const updateScenery=buildWorld(scene);
 const cars=buildTrain(scene),cab=makeCab(scene);
+let accumulator=0,previousPosition=0;function resetMotion(){accumulator=0;previousPosition=0;}
 let state=initialState(),started=false,quickMode=true,paused=false,mode=0,toastTimer,spin=0,lastHud=0,soundOn=true;
 const target=new THREE.Vector3(),desired=new THREE.Vector3(),look=new THREE.Vector3();
 const viewNames=['Front exterior','Loco pilot / Cab','Chase','Trackside','Passenger side'];
@@ -34,20 +35,20 @@ function changeView(v){mode=Number(v);$('camera').value=mode;cars[0].g.visible=m
 $('camera').onchange=e=>changeView(e.target.value);$('viewNext').onclick=()=>changeView((mode+1)%viewNames.length);
 function showSystems(on){$('advancedPanel').hidden=!on;$('systems').setAttribute('aria-expanded',String(on));if(on){$('advancedPanel').style.bottom=(document.querySelector('.desk').offsetHeight+10)+'px';}}$('systems').onclick=()=>showSystems($('advancedPanel').hidden);$('closeAdvanced').onclick=()=>showSystems(false);
 function ready(){if(Math.abs(state.speed)>.1){notify('Stop the train before running startup.');return;}Object.assign(state,{panto:true,breaker:true,park:false,brake:0,pressure:0,direction:1,power:0,emergency:false});cars.forEach(c=>posePantograph(c.panto,true));hud();notify('Ready to depart. Increase power to move.');} $('quickReady').onclick=ready;
-function reset(){state=initialState();spin=0;paused=false;$('pause').textContent='Pause';$('pause').setAttribute('aria-pressed','false');cars.forEach(c=>posePantograph(c.panto,false));setHeadlights(cars,true);hud();updateTrain();updateCamera(1,true);if(started&&quickMode)ready();else notify('Train reset and secured');}
+function reset(){state=initialState();resetMotion();spin=0;paused=false;$('pause').textContent='Pause';$('pause').setAttribute('aria-pressed','false');cars.forEach(c=>posePantograph(c.panto,false));setHeadlights(cars,true);hud();updateTrain();updateCamera(1,true);if(started&&quickMode)ready();else notify('Train reset and secured');}
 $('reset').onclick=reset;
 $('helpBtn').onclick=()=>modal('Driving RI Railways','Quick start prepares the train. Move Power to P1–P8 to accelerate; reduce power and apply Train Brake to stop. Systems opens manual pantograph, main breaker, reverser and parking brake. W/S power, A/D brake, C camera, H horn, E emergency, P pause. Switch to Loco pilot for a clear view ahead. Stop within 25 m of Pine Grove.');
 $('closeModal').onclick=()=>{$('modal').hidden=true;};
 
-function updateTrain(){cars.forEach((car,i)=>{const z=state.position-i*CAR_SPACING,rot=yawAt(z);car.g.position.copy(point(z));car.g.rotation.y=rot+(car.reverse?Math.PI:0);for(const b of car.b){b.g.rotation.y=yawAt(z+b.g.position.z)*(car.reverse?-1:1)-rot*(car.reverse?-1:1);for(const w of b.wheels)w.rotation.x=spin;}});if(mode===1){cab.g.position.copy(point(state.position+8.35,0));cab.g.position.y=3.4;cab.g.rotation.y=yawAt(state.position);}}
+function updateTrain(position=state.position){cars.forEach((car,i)=>{const z=position-i*CAR_SPACING,rot=yawAt(z);car.g.position.copy(point(z));car.g.rotation.y=rot+(car.reverse?Math.PI:0);for(const b of car.b){b.g.rotation.y=yawAt(z+b.g.position.z)*(car.reverse?-1:1)-rot*(car.reverse?-1:1);for(const w of b.wheels)w.rotation.x=spin;}});if(mode===1){cab.g.position.copy(point(position+8.35,0));cab.g.position.y=3.4;cab.g.rotation.y=yawAt(position);}}
 function frameCamera(){camera.fov=mode===1?62:55;camera.updateProjectionMatrix();const deskHeight=document.querySelector('.desk').offsetHeight;camera.setViewOffset(innerWidth,innerHeight,0,mode===1?deskHeight*.20:deskHeight*.34,innerWidth,innerHeight);}
-function updateCamera(dt,snap=false){const z=state.position;
+function updateCamera(dt,snap=false,position=state.position){const z=position;
  if(mode===1){desired.copy(point(z+8.05,-.42));desired.y=3.63;look.copy(point(z+100,-.40));look.y=.25;}
  else if(mode===0){desired.copy(point(z+20,-14));desired.y=4.7;look.copy(point(z-3));look.y=2.52;}
  else if(mode===2){desired.copy(point(z-28,16));desired.y=10;look.copy(point(z+7));look.y=2.5;}
  else if(mode===3){desired.copy(point(z+1,-16));desired.y=3.1;look.copy(point(z-2));look.y=2.3;}
  else {desired.copy(point(z-CAR_SPACING*2,7.2));desired.y=3.65;look.copy(point(z-CAR_SPACING*2+8,30));look.y=2.9;}
- const alpha=snap||mode===1?1:1-Math.exp(-dt*8);camera.position.lerp(desired,alpha);target.lerp(look,alpha);camera.lookAt(target);
+ camera.position.copy(desired);target.copy(look);camera.lookAt(target);
  // Frame the lead car above the HTML driving desk on exterior views.
  
 }
@@ -81,16 +82,16 @@ reset();frameCamera();$('startBtn').disabled=false;$('manualBtn').disabled=false
 function begin(manual){started=true;quickMode=!manual;$('welcome').hidden=true;changeView(0);unlockAudio();if(manual){showSystems(true);notify('Configure locomotive systems before departure.');}else ready();}
 $('startBtn').onclick=()=>begin(false);$('manualBtn').onclick=()=>begin(true);
 // Automatically reduce internal resolution if the device cannot sustain fluid frames.
-let prev=performance.now(),sampleStart=prev,frames=0,stable=0,fps=0;
-function setScale(value){renderScale=value;renderer.setPixelRatio(value);renderer.setSize(innerWidth,innerHeight,false);}
+let prev=performance.now(),sampleStart=prev,frames=0,stable=0,fps=0,slowWindows=0;const tick=1/120;
+function setScale(value){renderScale=value;renderer.setPixelRatio(value);}
 renderer.setAnimationLoop(now=>{const realDt=(now-prev)/1000;const dt=Math.min(.5,Math.max(.001,realDt));prev=now;
  if(realDt>0&&!document.hidden&&started&&!paused){frames++;if(now-sampleStart>=2000){fps=frames*1000/(now-sampleStart);const q=$('quality').value;
   if(q==='auto'){
-   if(fps<43&&renderScale>.50){setScale(Math.max(.50,renderScale*.82));stable=0;}
-   else if(fps>57){if(++stable>=3&&renderScale<baseDpr){setScale(Math.min(baseDpr,renderScale*1.08));stable=0;}}else stable=0;
+   if(fps<27&&renderScale>.60){if(++slowWindows>=2){setScale(Math.max(.60,renderScale*.88));slowWindows=0;}stable=0;}
+   else if(fps>52){slowWindows=0;if(++stable>=4&&renderScale<pixelBudget){setScale(Math.min(pixelBudget,renderScale*1.06));stable=0;}}else{stable=0;slowWindows=0;}
   }
   $('fps').textContent=Math.round(fps)+' FPS';$('renderStats').textContent=renderer.info.render.calls+' draw calls · '+renderer.info.render.triangles+' triangles · '+Math.round(renderScale*100)+'% scale';frames=0;sampleStart=now;
  }}else{frames=0;sampleStart=now;}
-if(started&&!paused&&!state.finished&&$('modal').hidden){const steps=Math.ceil(dt/.025);for(let k=0;k<steps;k++)stepPhysics(state,dt/steps);spin+=state.speed*dt/.50;if(state.position>=DEST-25&&state.position<=DEST+25&&Math.abs(state.speed)<.35){state.finished=true;state.speed=0;state.power=0;state.brake=5;modal('Journey complete','You stopped at Pine Grove. Well driven! Use Reset to run another service.');}else if(state.position>DEST+105){state.finished=true;state.speed=0;state.power=0;state.brake=5;modal('Platform overshot','You passed the stopping point. Reset the journey and begin braking earlier.');}}
- updateTrain();updateCamera(dt);updateScenery(camera.position.z);if(now-lastHud>125){hud();updateAudio();if(mode===1)cab.update(Math.abs(state.speed*3.6),state.power,state.brake,state.panto?25:0);lastHud=now;}renderer.render(scene,camera);
+if(started&&!paused&&!state.finished&&$('modal').hidden){accumulator+=Math.min(realDt,.16);while(accumulator>=tick){previousPosition=state.position;stepPhysics(state,tick);accumulator-=tick;}spin+=state.speed*dt/.50;if(state.position>=DEST-25&&state.position<=DEST+25&&Math.abs(state.speed)<.35){state.finished=true;state.speed=0;state.power=0;state.brake=5;modal('Journey complete','You stopped at Pine Grove. Well driven! Use Reset to run another service.');}else if(state.position>DEST+105){state.finished=true;state.speed=0;state.power=0;state.brake=5;modal('Platform overshot','You passed the stopping point. Reset the journey and begin braking earlier.');}}
+ const advancing=started&&!paused&&!state.finished&&$('modal').hidden;if(!advancing){accumulator=0;previousPosition=state.position;}const displayPosition=advancing?previousPosition+(state.position-previousPosition)*(accumulator/tick):state.position;updateTrain(displayPosition);updateCamera(dt,false,displayPosition);updateScenery(camera.position.z);if(now-lastHud>125){hud();updateAudio();if(mode===1)cab.update(Math.abs(state.speed*3.6),state.power,state.brake,state.panto?25:0);lastHud=now;}renderer.render(scene,camera);
 });

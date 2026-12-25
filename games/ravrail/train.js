@@ -4,8 +4,8 @@ import * as THREE from 'three';
 const fastPaints=new Map();
 function batchedMaterial(m){
  if(!m.isMeshPhongMaterial||m.map)return m;
- const shiny=m.shininess>=46;const k=shiny?'gloss':'matte';
- if(!fastPaints.has(k))fastPaints.set(k,new THREE.MeshPhongMaterial({color:0xffffff,vertexColors:true,shininess:shiny?52:14,specular:shiny?0x656565:0x303030,side:THREE.DoubleSide}));
+ const k='baked';
+ if(!fastPaints.has(k))fastPaints.set(k,new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide}));
  return fastPaints.get(k);
 }
 function batchStatic(root, keep=new Set()){
@@ -32,7 +32,7 @@ function batchStatic(root, keep=new Set()){
    for(let i=0;i<a.count;i++){
     vec.fromBufferAttribute(a,i).applyMatrix4(matrix).toArray(pos,(v+i)*3);
     if(b)n.fromBufferAttribute(b,i).applyNormalMatrix(normalMatrix).toArray(norm,(v+i)*3);
-    if(c){uv[(v+i)*2]=c.getX(i);uv[(v+i)*2+1]=c.getY(i);}if(colors)m.material.color.toArray(colors,(v+i)*3);
+    if(c){uv[(v+i)*2]=c.getX(i);uv[(v+i)*2+1]=c.getY(i);}if(colors){const tint=m.material.color;const light=.72+.42*Math.max(0,n.y)+.15*Math.abs(n.x)+.08*Math.abs(n.z);const gloss=m.material.shininess>=46?Math.pow(Math.max(0,n.y),6)*.03:0;colors[(v+i)*3]=tint.r*light+gloss;colors[(v+i)*3+1]=tint.g*light+gloss;colors[(v+i)*3+2]=tint.b*light+gloss;}
    }
    for(let i=0;i<(geo.index?.count??a.count);i++)index[k++]=v+(geo.index?geo.index.getX(i):i);
    v+=a.count;m.removeFromParent();
@@ -51,8 +51,8 @@ const lamps=new THREE.MeshLambertMaterial({color:0xfff9d8,emissive:0xffeec0,emis
 const tail=new THREE.MeshLambertMaterial({color:0xa61e21,emissive:0xff2920,emissiveIntensity:.9});
 const boxCache=new Map();
 function box(parent,w,h,d,mat,x=0,y=0,z=0){const k=[w,h,d].join(',');if(!boxCache.has(k))boxCache.set(k,new THREE.BoxGeometry(w,h,d));const m=new THREE.Mesh(boxCache.get(k),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
-function rod(parent,a,b,r,mat){const v1=new THREE.Vector3(...a),v2=new THREE.Vector3(...b),dist=v1.distanceTo(v2);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,dist,8),mat);m.position.copy(v1.add(v2).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v2.sub(new THREE.Vector3(...a)).normalize());parent.add(m);return m;}
-function cylinder(parent,r,h,mat,x,y,z,axis='x',radial=18){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,radial),mat);if(axis==='x')m.rotation.z=Math.PI/2;if(axis==='z')m.rotation.x=Math.PI/2;m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
+function rod(parent,a,b,r,mat){const v1=new THREE.Vector3(...a),v2=new THREE.Vector3(...b),dist=v1.distanceTo(v2);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,dist,6),mat);m.position.copy(v1.add(v2).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v2.sub(new THREE.Vector3(...a)).normalize());parent.add(m);return m;}
+function cylinder(parent,r,h,mat,x,y,z,axis='x',radial=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,radial),mat);if(axis==='x')m.rotation.z=Math.PI/2;if(axis==='z')m.rotation.x=Math.PI/2;m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
 // Loft a rounded, tapered body in the longitudinal direction. Each section is
 // z, half width, lower edge, roof edge. The ring has a rounded shoulder and skirt.
 const profile=[[-.76,0],[-.96,.12],[-1,.33],[-1,.70],[-.91,.85],[-.64,.97],[-.28,1],[.28,1],[.64,.97],[.91,.85],[1,.70],[1,.33],[.96,.12],[.76,0]];
@@ -70,13 +70,13 @@ let badgeMaterial;
 function badge(parent,text,side,z,y=2.3,w=3.1){badgeMaterial??=new THREE.MeshBasicMaterial({map:labelTexture(text,'#343a40','#f6eee3'),side:THREE.DoubleSide});const m=new THREE.Mesh(new THREE.PlaneGeometry(w,.48),badgeMaterial);m.rotation.y=side*Math.PI/2;m.position.set(side*1.633,y,z);parent.add(m);}
 function bogie(parent,z){const g=new THREE.Group();g.position.z=z;parent.add(g);const wheels=[];box(g,2.2,.32,3.3,black,0,.65,0);for(const a of [-1.1,1.1]){cylinder(g,.105,2.1,metal,0,.69,a);for(const side of [-1,1]){const spin=new THREE.Group();spin.position.set(side*.85,.69,a);g.add(spin);cylinder(spin,.50,.18,rubber,0,0,0);cylinder(spin,.43,.22,metal,0,0,0);cylinder(spin,.22,.25,silver,0,0,0);for(let i=0;i<5;i++){const r=i*Math.PI*2/5;box(spin,.025,.06,.06,black,side*.14,Math.cos(r)*.31,Math.sin(r)*.31);}wheels.push(spin);
     box(g,.22,.34,.55,metal,side*1.2,.69,a);
-    cylinder(g,.145,.28,black,side*1.18,1.02,a,'y',10);for(let i=0;i<4;i++)cylinder(g,.155,.026,silver,side*1.18,.92+i*.07,a,'y',10);
+    cylinder(g,.145,.28,black,side*1.18,1.02,a,'y',10);for(let i=0;i<3;i++)cylinder(g,.155,.026,silver,side*1.18,.92+i*.07,a,'y',10);
     rod(g,[side*1.13,.9,a],[side*1.13,.65,0],.055,metal);
   }}for(const side of [-1,1]){box(g,.18,.24,2.9,metal,side*1.15,.55,0);cylinder(g,.25,.14,black,side*1.25,.73,0);}return {g,wheels};
 }
 function underframe(g,isCab){box(g,2.55,.36,21.4,black,0,1.1,0);for(let i=-2;i<=2;i++){box(g,1.9,.38,1.8,i%2?roof:black,0,.88,i*1.9);for(const side of [-1,1]){for(let j=0;j<5;j++)box(g,.025,.25,.05,metal,side*.97,.91,i*1.9-.65+j*.27);}}for(const z of (isCab?[-11.35]:[-11.35,11.35]))box(g,1.0,.33,.65,rubber,0,.81,z);}
 function roofEquipment(g,powered){for(const z of [-5.5,3.7]){box(g,1.9,.23,2.3,roof,0,4.39,z);for(let i=0;i<7;i++)box(g,1.62,.035,.12,black,0,4.53,z-.87+i*.29);}let panto=null;if(powered){for(const x of [-.58,.58]){cylinder(g,.13,.22,silver,x,4.45,-2.4,'y');for(let i=0;i<3;i++)cylinder(g,.16,.025,black,x,4.4+i*.06,-2.4,'y');}box(g,1.65,.13,1.12,black,0,4.48,-2.4);panto=new THREE.Group();panto.position.set(0,4.53,-2.4);g.add(panto);}return panto;}
-export function posePantograph(panto,raised){if(!panto)return;const state=raised?'up':'down';if(panto.userData.pose===state)return;panto.userData.pose=state;while(panto.children.length){const m=panto.children[0];panto.remove(m);m.geometry?.dispose();}const h=raised?1.65:.18;for(let s of [-1,1]){const x=s*.42;rod(panto,[x,0,-.39],[x,h*.52,.52],.045,metal);rod(panto,[x,h*.52,.52],[x,h,-.22],.047,metal);}rod(panto,[-.85,h,-.22],[.85,h,-.22],.045,black);}
+export function posePantograph(panto,raised){if(!panto)return;const state=raised?'up':'down';if(panto.userData.pose===state)return;panto.userData.pose=state;while(panto.children.length){const m=panto.children[0];panto.remove(m);m.geometry?.dispose();}const h=raised?1.65:.18;for(let s of [-1,1]){const x=s*.42;rod(panto,[x,0,-.39],[x,h*.52,.52],.045,metal);rod(panto,[x,h*.52,.52],[x,h,-.22],.047,metal);}rod(panto,[-.85,h,-.22],[.85,h,-.22],.045,black);batchStatic(panto);}
 function sides(g,isCab){
  const end=isCab?7.75:10.85;
  for(const side of [-1,1]){
@@ -176,7 +176,7 @@ function makeCar(isCab,powered){const g=new THREE.Group(),end=isCab?7.80:11.18;
  box(g,2.12,.085,isCab?18.0:21.45,roof,0,4.32,isCab?-1.4:0);for(const side of [-1,1])box(g,.055,.055,isCab?18.0:21.45,metal,side*1.03,4.375,isCab?-1.4:0);
  underframe(g,isCab);const b=[bogie(g,-7.4),bogie(g,7.4)];const panto=roofEquipment(g,powered);const lightMeshes=isCab?cabNose(g):[];
  if(!isCab){box(g,1.15,2.5,.13,rubber,0,2.56,11.22);box(g,1.15,2.5,.13,rubber,0,2.56,-11.22);box(g,.79,1.98,.18,metal,0,2.56,11.3);box(g,.79,1.98,.18,metal,0,2.56,-11.3);}
- for(const bog of b){for(const wheel of bog.wheels)batchStatic(wheel);batchStatic(bog.g,new Set(bog.wheels));}
+ for(const bog of b){batchStatic(bog.g);bog.wheels=[];}
  batchStatic(g,new Set([...b.map(x=>x.g),panto]));
  return {g,b,panto,lightMeshes};
 }
@@ -202,5 +202,6 @@ export function makeCab(scene){
  for(const x of [-.90,.93]){const h=new THREE.Group();h.position.set(x,-.70,.82);rod(h,[0,0,0],[0,.18,.04],.027,metal);box(h,.16,.09,.12,x<0?black:orange,0,.19,.04);g.add(h);h.name=x<0?'power-handle':'brake-handle';}
  for(let i=0;i<8;i++)cylinder(g,.032,.018,i%4===0?orange:metal,-.50+i*.14,-.695,.87,'y');
  // The global hemisphere light illuminates the cab without an extra per-pixel light.
+ batchStatic(g,new Set([g.getObjectByName('power-handle'),g.getObjectByName('brake-handle')]));
  let last='';return {g,update(speed,power,brake,voltage){g.getObjectByName('power-handle').rotation.x=-.45+power/8;g.getObjectByName('brake-handle').rotation.x=-.45+brake/5;const key=[Math.round(speed),power,brake,voltage].join();if(key===last)return;last=key;for(let i=0;i<displays.length;i++){const {ctx,tex}=displays[i];ctx.fillStyle='#13252e';ctx.fillRect(0,0,512,256);ctx.fillStyle='#abc9d0';ctx.font='27px monospace';ctx.fillText(['TRACTION','SPEED','BRAKE / LINE'][i],22,43);ctx.fillStyle='#d4f4c8';ctx.font='bold 90px monospace';ctx.fillText([power?'P'+power:'COAST',String(Math.round(speed)),brake?'B'+brake:'REL'][i],22,154);ctx.font='25px monospace';ctx.fillStyle='#ffd3a0';ctx.fillText(['MASTER CONTROL','km/h',voltage+' kV'][i],22,220);tex.needsUpdate=true;}}};
 }
