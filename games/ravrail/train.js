@@ -103,7 +103,7 @@ export function makeCab(scene){const g=new THREE.Group();scene.add(g);g.visible=
  box(g,2.94,.45,.78,trim,0,-.88,.98);
  for(const x of [-.87,.0,.87]){const screen=box(g,.66,.37,.055,black,x,-.35,1.33);screen.rotation.x=-.25;}
  const c=document.createElement('canvas');c.width=512;c.height=220;const ctx=c.getContext('2d');const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
- const display=new THREE.Mesh(new THREE.PlaneGeometry(.59,.29),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));display.rotation.x=-.25;display.position.set(0,-.35,1.285);g.add(display);
+ const display=new THREE.Mesh(new THREE.PlaneGeometry(.59,.29),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));display.rotation.set(.25,Math.PI,0);display.position.set(0,-.31,1.10);g.add(display);
  for(const x of [-.92,.9]){const handle=new THREE.Group();handle.position.set(x,-.42,.58);rod(handle,[0,0,0],[0,.21,.04],.035,metal);box(handle,.18,.11,.15,x<0?black:orange,0,.22,.04);g.add(handle);handle.name=x<0?'power-handle':'brake-handle';}
  for(let i=0;i<6;i++)cylinder(g,.045,.026,i%3===0?orange:silver,-.45+i*.18,-.42,.53,'y');
  box(g,.64,.19,.56,upholstery,-.65,-.90,-.35);box(g,.64,.70,.13,upholstery,-.65,-.57,-.68);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=3';
+import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=4';
 import {buildWorld,point,yawAt,DEST} from './world.js?v=3';
 import {initialState,stepPhysics} from './physics.js?v=3';
 const $=id=>document.getElementById(id);
