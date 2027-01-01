@@ -9,3 +9,11 @@
 @media(max-height:480px) and (min-width:601px){header{padding:5px 10px 12px}.journey{top:49px;width:158px;padding:6px}.viewbar{top:49px}.desk{grid-template-columns:minmax(94px,.6fr) 1fr 1fr auto;gap:7px;padding:7px 10px calc(7px + env(safe-area-inset-bottom))}.actions{grid-column:auto;display:grid;grid-template-columns:1fr 1fr;gap:4px}.actions button{min-height:26px;font-size:10px;padding:3px 6px}.speedline strong{font-size:26px}.speedline .speed-limit{margin-left:0}.lever-track button{min-width:27px;width:27px}.lever label,.lever output{font-size:9px}.viewbar label{display:none}#advancedPanel{bottom:81px;max-height:calc(100dvh - 96px);width:290px;padding:8px}#toast{top:50px;max-width:30%}.welcome-inner{padding:14px 22px}.welcome-inner h1{font-size:29px;margin:6px 0}.welcome-inner p{margin:6px 0}.primary{margin:10px 0 5px}}
 
 #renderStats{display:block;margin:0 0 8px;color:var(--dim);font-size:11px}
+
+/* Longer route, section and opposing-track status. */
+.journey{width:260px}
+.journey > b{grid-column:1/-1;font-size:13px}
+.journey > #routeSection{color:#ffc180;font-weight:650}
+.journey > #trafficStatus{color:#a7c9d8;font-size:10px}
+@media(max-width:760px){.journey{width:178px}.journey>b{font-size:11px}.journey>span{font-size:10px}.journey>strong{font-size:12px}}
+@media(max-height:480px){.journey{width:170px}.journey>#trafficStatus{display:none}}

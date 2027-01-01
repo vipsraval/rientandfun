@@ -10,4 +10,4 @@ This project is a fictional prototype, not affiliated with or endorsed by Indian
 
 ## Audio effects
 
-Horn and running ambience are original AI-generated non-musical sound effects created for RI Railways using Sound. They are not recordings of an actual Vande Bharat train and contain no third-party soundtrack.
+The current Ahmedabad–Baroda route uses real Indian railway field recordings under CC0 and CC BY 4.0. See [RI Railways audio credits](games/ravrail/AUDIO_CREDITS.md) for source links, licenses, and edits. Earlier unused horn/running assets are original AI-generated sound effects. None of the recordings is claimed to be a Vande Bharat recording.
