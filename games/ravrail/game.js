@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=gujarat1';
+import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=realism2';
 import {buildWorld,point,yawAt,DEST,sectionAt} from './world.js?v=gujarat1';
 import {buildTraffic} from './traffic.js?v=gujarat1';
 import {initialState,stepPhysics} from './physics.js?v=gujarat1';
