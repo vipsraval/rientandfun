@@ -69,10 +69,10 @@ function labelTexture(text,bg,fg){const c=document.createElement('canvas');c.wid
 let badgeMaterial;
 function badge(parent,text,side,z,y=2.3,w=3.1){badgeMaterial??=new THREE.MeshBasicMaterial({map:labelTexture(text,'#343a40','#f6eee3'),side:THREE.DoubleSide});const m=new THREE.Mesh(new THREE.PlaneGeometry(w,.48),badgeMaterial);m.rotation.y=side*Math.PI/2;m.position.set(side*1.633,y,z);parent.add(m);}
 function bogie(parent,z){const g=new THREE.Group();g.position.z=z;parent.add(g);const wheels=[];box(g,2.2,.32,3.3,black,0,.65,0);for(const a of [-1.1,1.1]){cylinder(g,.105,2.1,metal,0,.69,a);for(const side of [-1,1]){const spin=new THREE.Group();spin.position.set(side*.85,.69,a);g.add(spin);cylinder(spin,.50,.18,rubber,0,0,0);cylinder(spin,.43,.22,metal,0,0,0);cylinder(spin,.22,.25,silver,0,0,0);for(let i=0;i<5;i++){const r=i*Math.PI*2/5;box(spin,.025,.06,.06,black,side*.14,Math.cos(r)*.31,Math.sin(r)*.31);}wheels.push(spin);
-    box(g,.22,.34,.55,metal,side*1.2,.69,a);
+    box(g,.22,.34,.55,darkGray,side*1.2,.69,a);
     cylinder(g,.145,.28,black,side*1.18,1.02,a,'y',10);for(let i=0;i<3;i++)cylinder(g,.155,.026,silver,side*1.18,.92+i*.07,a,'y',10);
     rod(g,[side*1.13,.9,a],[side*1.13,.65,0],.055,metal);
-  }}for(const side of [-1,1]){box(g,.18,.24,2.9,metal,side*1.15,.55,0);cylinder(g,.25,.14,black,side*1.25,.73,0);}return {g,wheels};
+  }}for(const side of [-1,1]){box(g,.18,.24,2.9,darkGray,side*1.15,.55,0);cylinder(g,.25,.14,black,side*1.25,.73,0);}return {g,wheels};
 }
 function underframe(g,isCab){box(g,2.55,.36,21.4,black,0,1.1,0);for(let i=-2;i<=2;i++){box(g,1.9,.38,1.8,i%2?roof:black,0,.88,i*1.9);for(const side of [-1,1]){for(let j=0;j<5;j++)box(g,.025,.25,.05,metal,side*.97,.91,i*1.9-.65+j*.27);}}for(const z of (isCab?[-11.35]:[-11.35,11.35]))box(g,1.0,.33,.65,rubber,0,.81,z);}
 function roofEquipment(g,powered){for(const z of [-5.5,3.7]){box(g,1.9,.23,2.3,roof,0,4.39,z);for(let i=0;i<7;i++)box(g,1.62,.035,.12,black,0,4.53,z-.87+i*.29);}let panto=null;if(powered){for(const x of [-.58,.58]){cylinder(g,.13,.22,silver,x,4.45,-2.4,'y');for(let i=0;i<3;i++)cylinder(g,.16,.025,black,x,4.4+i*.06,-2.4,'y');}box(g,1.65,.13,1.12,black,0,4.48,-2.4);panto=new THREE.Group();panto.position.set(0,4.53,-2.4);g.add(panto);}return panto;}
@@ -87,7 +87,7 @@ function rows(keys,from,to,n=30){return Array.from({length:n+1},(_,i)=>curveSect
 // Horizontal sections follow the car's rolled shoulders and the nose's complex taper.
 const halfProfile=[[0,0],[.55,0],[.76,.008],[.88,.025],[.956,.068],[.991,.124],[1,.19],[1,.40],[1,.62],[.995,.70],[.98,.77],[.945,.83],[.89,.89],[.80,.938],[.66,.974],[.48,.991],[.25,.998],[0,1]];
 const bodyStart=-11.18, noseStart=7.58;
-const noseKeys=[[7.58,1.63,1.18,4.32],[8.10,1.628,1.18,4.31],[8.65,1.618,1.18,4.23],[9.15,1.599,1.18,4.06],[9.63,1.567,1.19,3.82],[10.06,1.517,1.20,3.54],[10.43,1.45,1.23,3.25],[10.76,1.35,1.28,2.99],[11.02,1.20,1.35,2.75],[11.24,1.00,1.45,2.53],[11.40,.73,1.58,2.34],[11.50,.39,1.70,2.17],[11.54,.005,1.91,1.92]];
+const noseKeys=[[7.58,1.63,1.18,4.32],[8.10,1.628,1.18,4.31],[8.65,1.618,1.18,4.23],[9.15,1.599,1.18,4.06],[9.63,1.567,1.19,3.82],[10.06,1.517,1.20,3.54],[10.43,1.48,1.20,3.37],[10.76,1.43,1.22,3.15],[11.02,1.35,1.26,2.99],[11.24,1.22,1.32,2.82],[11.40,.99,1.42,2.60],[11.49,.62,1.58,2.36],[11.53,.28,1.75,2.12],[11.54,.005,1.92,1.94]];
 const skins=new Map();
 function noise(x,y){let n=Math.imul(x+173,374761393)+Math.imul(y+29,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
 function textureCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
@@ -155,22 +155,22 @@ function noseSkin(side){
  function path(points,style){a.beginPath();for(let i=0;i<points.length;i++){const [z,y]=points[i];if(i)a.lineTo(X(z),Y(y));else a.moveTo(X(z),Y(y));}a.closePath();a.fillStyle=style;a.fill();}
  const grad=a.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#c4612f');grad.addColorStop(.22,'#f69a56');grad.addColorStop(.39,'#ea702e');grad.addColorStop(.68,'#e25b23');grad.addColorStop(.88,'#ca4c1a');grad.addColorStop(1,'#84331a');a.fillStyle=grad;a.fillRect(0,0,W,H);
  // Dark face panel wraps around the shoulder and over the windscreen; not a floating overlay.
- path([[7.58,.40],[8.02,.60],[8.28,.82],[8.45,1],[10.82,1],[10.78,.76],[10.48,.58],[9.85,.37],[9.43,.22],[8.85,.25],[8.42,.36],[7.91,.43]],'#383c3c');
- path([[7.58,.37],[8.01,.45],[8.55,.48],[9.02,.43],[9.47,.33],[9.02,.30],[8.51,.37],[8.00,.40],[7.58,.34]],'#e47432');
+ path([[7.58,.42],[8.02,.56],[8.28,.81],[8.45,1],[10.86,1],[10.80,.76],[10.48,.56],[9.65,.40],[9.13,.36],[8.60,.40],[7.91,.42]],'#242e31');
+ path([[7.58,.36],[8.02,.39],[8.50,.43],[8.94,.41],[9.35,.34],[8.94,.36],[8.5,.39],[8.02,.35],[7.58,.32]],'#e47432');
  path([[7.58,.15],[8.63,.13],[9.44,.24],[10.48,.63],[10.70,.72],[10.66,.50],[9.75,.13],[9.30,.05],[7.58,.07]],'#66635a');
- const frame=[[8.62,1],[8.82,.84],[9.27,.79],[10.15,.79],[10.39,.86],[10.36,1]];
+ const frame=[[8.64,1],[8.84,.85],[9.10,.77],[10.20,.77],[10.45,.84],[10.42,1]];
  path(frame,'#141c20');
- a.save();a.beginPath();for(let i=0;i<frame.length;i++){const [z,y]=frame[i];i?a.lineTo(X(z),Y(y)):a.moveTo(X(z),Y(y));}a.closePath();a.clip();windowReflection(a,0,0,W,H*.24,48);a.restore();
+ a.save();a.beginPath();for(let i=0;i<frame.length;i++){const [z,y]=frame[i];i?a.lineTo(X(z),Y(y)):a.moveTo(X(z),Y(y));}a.closePath();a.clip();windowReflection(a,0,0,W,H*.25,48);a.fillStyle='rgba(8,21,29,.19)';a.fillRect(0,0,W,H*.25);a.restore();
  path([[8.56,1],[8.65,.97],[8.69,.91],[8.45,.91],[8.39,1]],'#a7aca8');
  path([[10.45,1],[10.62,1],[10.67,.91],[10.48,.92]],'#24292a');
  // Dark recessed swept-back headlight housing; actual lamp meshes sit within it.
- path([[10.20,.73],[10.72,.77],[10.84,.69],[10.44,.63],[10.19,.64]],'#172024');
- path([[10.26,.71],[10.72,.75],[10.77,.70],[10.45,.655],[10.25,.66]],'#4c5a5e');
+ path([[10.14,.75],[10.82,.77],[10.94,.665],[10.44,.60],[10.15,.635]],'#172024');
+ path([[10.23,.725],[10.80,.74],[10.86,.68],[10.45,.635],[10.23,.665]],'#4c5a5e');
  // Weathered lower skirt and subtle seam line on the otherwise clean orange nose.
  for(let k=0;k<850;k++){const x=noise(k,112)*W,y=H*(.86+noise(k,119)*.14);a.fillStyle=k%2?'rgba(53,30,19,.09)':'rgba(232,166,116,.08)';a.fillRect(x,y,1.5,1);}
  // Lettering is the game's own branding, not an official railway emblem.
  a.fillStyle='#ebe1cb';a.font='bold 20px sans-serif';a.textAlign='center';a.textBaseline='middle';a.fillText('RI',X(9.75),Y(.44));
- const m=surfaceMaterial(c,.20);skins.set(key,m);return m;
+ const m=surfaceMaterial(c,.12);skins.set(key,m);return m;
 }
 function shell(g,sections,side,material){
  const P=[],U=[],I=[],colors=[],N=halfProfile.length,L=sections.at(-1)[0]-sections[0][0];
@@ -188,7 +188,7 @@ function detailedNose(g){
  const sections=rows(noseKeys,noseStart,11.54,48),lights=[];
  for(const side of [-1,1]){
   shell(g,sections,side,noseSkin(side));
-  for(const z of [10.43,10.65])lights.push(noseLens(g,side,z,.705,.135,.040,lamps));
+  for(const z of [10.43,10.70]){noseLens(g,side,z,.70,.24,.075,windowTrim);lights.push(noseLens(g,side,z,.70,.17,.052,lamps));}
   noseLens(g,side,10.27,.675,.075,.026,tail);
   const pivot=nosePoint(side,10.30,.90,.045),tip=nosePoint(side,9.37,.84,.045),end=nosePoint(side,9.05,.85,.045);
   rod(g,pivot,tip,.018,black);rod(g,tip,end,.011,black);
