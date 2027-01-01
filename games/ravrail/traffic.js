@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {point,yawAt,OTHER_TRACK,DEST} from './world.js?v=gujarat1';
+import {point,yawAt,OTHER_TRACK,DEST} from './world.js?v=coast1';
 const LENGTH=22,SPACING=22.7,COUNT=5,SPEED=24,HEADWAY=3400;
 const box=new THREE.BoxGeometry(1,1,1);
 const tire=new THREE.CylinderGeometry(.49,.49,.22,10);tire.rotateZ(Math.PI/2);
