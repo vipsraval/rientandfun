@@ -87,7 +87,6 @@ function rows(keys,from,to,n=30){return Array.from({length:n+1},(_,i)=>curveSect
 // Horizontal sections follow the car's rolled shoulders and the nose's complex taper.
 const halfProfile=[[0,0],[.55,0],[.76,.008],[.88,.025],[.956,.068],[.991,.124],[1,.19],[1,.40],[1,.62],[.995,.70],[.98,.77],[.945,.83],[.89,.89],[.80,.938],[.66,.974],[.48,.991],[.25,.998],[0,1]];
 const bodyStart=-11.18, noseStart=7.58;
-const noseKeys=[[7.58,1.63,1.18,4.32],[8.10,1.628,1.18,4.31],[8.65,1.618,1.18,4.23],[9.15,1.599,1.18,4.06],[9.63,1.567,1.19,3.82],[10.06,1.517,1.20,3.54],[10.43,1.48,1.20,3.37],[10.76,1.43,1.22,3.15],[11.02,1.35,1.26,2.99],[11.24,1.22,1.32,2.82],[11.40,.99,1.42,2.60],[11.49,.62,1.58,2.36],[11.53,.28,1.75,2.12],[11.54,.005,1.92,1.94]];
 const skins=new Map();
 function noise(x,y){let n=Math.imul(x+173,374761393)+Math.imul(y+29,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
 function textureCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
@@ -149,29 +148,6 @@ function bodySkin(isCab,side){
  for(let i=0;i<3500;i++){const x=noise(i,4)*W,y=H*(.80+noise(i,5)*.20);a.fillStyle=i%3?'rgba(21,21,18,.07)':'rgba(205,192,164,.10)';a.fillRect(x,y,1+noise(i,8)*3,1);}
  const m=surfaceMaterial(c,.13);skins.set(key,m);return m;
 }
-function noseSkin(side){
- const key='nose:'+side;if(skins.has(key))return skins.get(key);
- const W=768,H=512,c=textureCanvas(W,H),a=c.getContext('2d');const X=z=>(side<0?z-noseStart:11.54-z)/(11.54-noseStart)*W,Y=y=>H*(1-y);
- function path(points,style){a.beginPath();for(let i=0;i<points.length;i++){const [z,y]=points[i];if(i)a.lineTo(X(z),Y(y));else a.moveTo(X(z),Y(y));}a.closePath();a.fillStyle=style;a.fill();}
- const grad=a.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#c4612f');grad.addColorStop(.22,'#f69a56');grad.addColorStop(.39,'#ea702e');grad.addColorStop(.68,'#e25b23');grad.addColorStop(.88,'#ca4c1a');grad.addColorStop(1,'#84331a');a.fillStyle=grad;a.fillRect(0,0,W,H);
- // Dark face panel wraps around the shoulder and over the windscreen; not a floating overlay.
- path([[7.58,.42],[8.02,.56],[8.28,.81],[8.45,1],[10.86,1],[10.80,.76],[10.48,.56],[9.65,.40],[9.13,.36],[8.60,.40],[7.91,.42]],'#242e31');
- path([[7.58,.36],[8.02,.39],[8.50,.43],[8.94,.41],[9.35,.34],[8.94,.36],[8.5,.39],[8.02,.35],[7.58,.32]],'#e47432');
- path([[7.58,.15],[8.63,.13],[9.44,.24],[10.48,.63],[10.70,.72],[10.66,.50],[9.75,.13],[9.30,.05],[7.58,.07]],'#66635a');
- const frame=[[8.64,1],[8.84,.85],[9.10,.77],[10.20,.77],[10.45,.84],[10.42,1]];
- path(frame,'#141c20');
- a.save();a.beginPath();for(let i=0;i<frame.length;i++){const [z,y]=frame[i];i?a.lineTo(X(z),Y(y)):a.moveTo(X(z),Y(y));}a.closePath();a.clip();windowReflection(a,0,0,W,H*.25,48);a.fillStyle='rgba(8,21,29,.19)';a.fillRect(0,0,W,H*.25);a.restore();
- path([[8.56,1],[8.65,.97],[8.69,.91],[8.45,.91],[8.39,1]],'#a7aca8');
- path([[10.45,1],[10.62,1],[10.67,.91],[10.48,.92]],'#24292a');
- // Dark recessed swept-back headlight housing; actual lamp meshes sit within it.
- path([[10.14,.75],[10.82,.77],[10.94,.665],[10.44,.60],[10.15,.635]],'#172024');
- path([[10.23,.725],[10.80,.74],[10.86,.68],[10.45,.635],[10.23,.665]],'#4c5a5e');
- // Weathered lower skirt and subtle seam line on the otherwise clean orange nose.
- for(let k=0;k<850;k++){const x=noise(k,112)*W,y=H*(.86+noise(k,119)*.14);a.fillStyle=k%2?'rgba(53,30,19,.09)':'rgba(232,166,116,.08)';a.fillRect(x,y,1.5,1);}
- // Lettering is the game's own branding, not an official railway emblem.
- a.fillStyle='#ebe1cb';a.font='bold 20px sans-serif';a.textAlign='center';a.textBaseline='middle';a.fillText('RI',X(9.75),Y(.44));
- const m=surfaceMaterial(c,.12);skins.set(key,m);return m;
-}
 function shell(g,sections,side,material){
  const P=[],U=[],I=[],colors=[],N=halfProfile.length,L=sections.at(-1)[0]-sections[0][0];
  for(const [z,w,b,t] of sections)for(const [x,y] of halfProfile){P.push(side*x*w,b+y*(t-b),z);U.push(side<0?(z-sections[0][0])/L:1-(z-sections[0][0])/L,y);}
@@ -180,23 +156,121 @@ function shell(g,sections,side,material){
  const n=geo.attributes.normal;for(let i=0;i<n.count;i++){const ny=n.getY(i),nx=n.getX(i),nz=n.getZ(i),light=.75+.22*Math.max(0,ny)+.11*Math.max(0,-nx)+.07*Math.max(0,nz);colors.push(light,light,light);}
  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeBoundingSphere();const mesh=new THREE.Mesh(geo,material);g.add(mesh);return mesh;
 }
-function nosePoint(side,z,y,offset=.025){const [,w,b,t]=curveSection(noseKeys,z);let i=1;while(i<halfProfile.length-1&&halfProfile[i][1]<y)i++;const [x0,y0]=halfProfile[i-1],[x1,y1]=halfProfile[i],x=x0+(x1-x0)*(y-y0)/(y1-y0||1);return [side*(x*w+offset),b+y*(t-b)+offset*.45,z+offset*.8];}
-function noseLens(g,side,z,y,w,h,mat){
- const p=[...nosePoint(side,z,y,.042)],idx=[];for(let i=0;i<14;i++){const a=i*Math.PI*2/14;p.push(...nosePoint(side,z+Math.cos(a)*w/2,y+Math.sin(a)*h/2,.042));idx.push(0,1+i,1+(i+1)%14);}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setIndex(idx);geo.computeVertexNormals();mat.side=THREE.DoubleSide;const mesh=new THREE.Mesh(geo,mat);g.add(mesh);return mesh;
+// Front is modeled in horizontal slices rather than painting a windshield over
+// a closed bullet shell. The front windows are actual openings with glazing.
+const faceBottom=1.18, faceTop=4.32;
+const faceRows=[[1.18,10.42],[1.26,10.91],[1.42,11.25],[1.63,11.45],[1.90,11.54],[2.15,11.51],[2.40,11.32],[2.64,11.07],[2.86,10.83],[3.10,10.55],[3.34,10.26],[3.58,9.94],[3.82,9.58],[4.00,9.18],[4.15,8.80],[4.26,8.28],[4.32,7.58]];
+function widthAtY(y){
+ const f=(y-faceBottom)/(faceTop-faceBottom);
+ let i=2;while(i<halfProfile.length-1&&halfProfile[i][1]<f)i++;
+ const [x0,y0]=halfProfile[i-1],[x1,y1]=halfProfile[i];
+ return 1.63*(x0+(x1-x0)*THREE.MathUtils.clamp((f-y0)/(y1-y0||1),0,1));
+}
+function faceAt(u,y,offset=0){
+ let i=0;while(i<faceRows.length-2&&faceRows[i+1][0]<y)i++;
+ const [y0,z0]=faceRows[i],[y1,z1]=faceRows[i+1],t=THREE.MathUtils.clamp((y-y0)/(y1-y0),0,1);
+ const p=faceRows[Math.max(i-1,0)],q=faceRows[Math.min(i+2,faceRows.length-1)],span=y1-y0;
+ const m0=(z1-p[1])/(y1-p[0])*span,m1=(q[1]-z0)/(q[0]-y0)*span;
+ const z=THREE.MathUtils.clamp((2*t*t*t-3*t*t+1)*z0+(t*t*t-2*t*t+t)*m0+(-2*t*t*t+3*t*t)*z1+(t*t*t-t*t)*m1,Math.min(z0,z1),Math.max(z0,z1));
+ const wrap=Math.pow(Math.max(0,1-u*u),.27);
+ return [u*(widthAtY(y)+offset*.52),y+offset*.18,noseStart+(z-noseStart)*wrap+offset];
+}
+let faceMaterial,clearFrontGlass;
+function facePaint(){
+ if(faceMaterial)return faceMaterial;
+ const W=1024,H=1024,c=textureCanvas(W,H),a=c.getContext('2d'),X=u=>(u+1)*W/2,Y=y=>(faceTop-y)/(faceTop-faceBottom)*H;
+ const orange=a.createLinearGradient(0,0,0,H);
+ for(const [p,v] of [[0,'#e99455'],[.20,'#ff8b42'],[.44,'#e9662a'],[.74,'#f16b30'],[1,'#b13d14']])orange.addColorStop(p,v);
+ a.fillStyle=orange;a.fillRect(0,0,W,H);
+ function poly(points,fill){a.beginPath();for(let i=0;i<points.length;i++){const [u,y]=points[i];i?a.lineTo(X(u),Y(y)):a.moveTo(X(u),Y(y));}a.closePath();a.fillStyle=fill;a.fill();}
+ // Charcoal mask surrounds an actual windshield aperture and upper display.
+ poly([[-.56,4.30],[-.78,4.04],[-.82,3.86],[-.82,2.89],[-.75,2.60],[.75,2.60],[.82,2.89],[.82,3.86],[.78,4.04],[.56,4.30]],'#20272b');
+ // Cool grey front valance of the orange/white reference livery.
+ const apron=a.createLinearGradient(0,Y(2.05),0,Y(1.18));apron.addColorStop(0,'#e0e4e5');apron.addColorStop(.55,'#b8c2c9');apron.addColorStop(1,'#84929c');
+ poly([[-1,1.88],[-.78,1.83],[0,1.77],[.78,1.83],[1,1.88],[1,1.18],[-1,1.18]],apron);
+ // Window surrounds continue onto the quarter windows, leaving a robust orange pillar.
+ for(const s of [-1,1]){
+  poly([[s*.82,3.70],[s*.995,3.67],[s*.995,2.68],[s*.85,2.76]],'#22292b');
+  poly([[s*.80,2.79],[s*.96,2.69],[s*.96,2.38],[s*.79,2.46]],'#10191e');
+  poly([[s*.83,2.73],[s*.93,2.65],[s*.93,2.43],[s*.82,2.50]],'#56616a');
+ }
+ // Upper destination display and separate lower black band.
+ a.fillStyle='#10191d';a.fillRect(X(-.45),Y(4.14),X(.45)-X(-.45),Y(3.96)-Y(4.14));
+ a.fillStyle='#ebbb63';a.font='bold 21px monospace';a.textAlign='center';a.textBaseline='middle';a.fillText('RI  EXPRESS',X(0),Y(4.06));a.fillStyle='#c6d3d7';a.font='bold 25px sans-serif';a.fillText('RI',X(0),Y(2.74));
+ // Soft illumination, not a painted fake window: the window region is removed.
+ a.strokeStyle='rgba(255,230,190,.35)';a.lineWidth=2;
+ for(const s of [-1,1]){a.beginPath();a.moveTo(X(s*.89),Y(4));a.bezierCurveTo(X(s*.93),Y(3.45),X(s*.85),Y(2.3),X(s*.72),Y(2.08));a.stroke();}
+ const m=surfaceMaterial(c,.10);faceMaterial=m;return m;
+}
+const faceU=[-1,-.998,-.99,-.96,-.94,-.90,-.85,-.80,-.76,-.72,-.64,-.54,-.42,-.28,-.14,0,.14,.28,.42,.54,.64,.72,.76,.80,.85,.90,.94,.96,.99,.998,1];
+const faceY=[...new Set([...faceRows.map(r=>r[0]),2.80,2.86,2.90,3.00,3.20,3.40,3.50,3.60,3.70,3.78,3.82,3.90])].sort((a,b)=>a-b);
+function glassCell(u,y){
+ const a=Math.abs(u);
+ return (a<.72&&y>2.90&&y<3.82)||(a>.85&&a<.96&&y>2.90&&y<3.60);
+}
+function faceMesh(g,isGlass,mat){
+ const p=[],uv=[],idx=[],colors=[],N=faceU.length;
+ for(const y of faceY)for(const u of faceU){p.push(...faceAt(u,y,isGlass?-.008:0));uv.push((u+1)/2,(y-faceBottom)/(faceTop-faceBottom));}
+ for(let j=0;j<faceY.length-1;j++)for(let i=0;i<N-1;i++){
+  const window=glassCell((faceU[i]+faceU[i+1])/2,(faceY[j]+faceY[j+1])/2);
+  if(window!==isGlass)continue;
+  const a=j*N+i,b=a+1,c=a+N,d=c+1;idx.push(a,b,c,b,d,c);
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+ const n=geo.attributes.normal;for(let i=0;i<n.count;i++){const light=.83+.13*Math.max(0,n.getY(i))+.07*Math.max(0,-n.getX(i))+.05*Math.max(0,n.getZ(i));colors.push(light,light,light);}
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeBoundingSphere();
+ const mesh=new THREE.Mesh(geo,mat);if(isGlass){mesh.renderOrder=3;mesh.name='Transparent cab windscreen';}g.add(mesh);return mesh;
+}
+function faceLens(g,u,y,w,h,mat){
+ const p=[...faceAt(u,y,.033)],idx=[];
+ for(let i=0;i<16;i++){const t=i*Math.PI/8;p.push(...faceAt(u+Math.cos(t)*w/2,y+Math.sin(t)*h/2,.033));idx.push(0,1+i,1+(i+1)%16);}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setIndex(idx);geo.computeVertexNormals();mat.side=THREE.DoubleSide;
+ const m=new THREE.Mesh(geo,mat);g.add(m);return m;
+}
+function newExteriorCab(g){
+ // Opaque cab interior behind the clear windscreen, separate from the body.
+ const pale=paint(0x879297,.65,.04),desk=paint(0x34434a,.54,.06),screen=paint(0x426372,.4,.1),back=paint(0x4b5357,.82,.0),cushion=paint(0x3b4d58,.92,0);
+ box(g,2.90,.10,2.65,desk,0,2.10,8.78);
+ box(g,2.74,1.83,.09,back,0,3.01,7.73);
+ box(g,2.50,.13,1.03,desk,0,2.83,9.69);
+ box(g,2.45,.26,.71,desk,0,2.64,9.65);
+ box(g,2.48,.055,.25,pale,0,2.92,9.22);
+ for(const s of [-1,1]){
+  const z=8.48;
+  box(g,.55,.13,.53,cushion,s*.64,2.48,z);
+  const b=box(g,.50,.64,.13,cushion,s*.64,2.82,z-.26);b.rotation.x=-.10;
+  box(g,.29,.24,.15,cushion,s*.64,3.23,z-.28);
+  cylinder(g,.07,.35,black,s*.64,2.26,z,'y');
+  const display=box(g,.44,.24,.055,screen,s*.64,2.98,9.67);display.rotation.x=-.22;
+  box(g,.11,.055,.12,orange,s*.90,2.93,9.48);
+ }
+ box(g,.57,1.53,.045,pale,0,3.04,7.68);
 }
 function detailedNose(g){
- const sections=rows(noseKeys,noseStart,11.54,48),lights=[];
- for(const side of [-1,1]){
-  shell(g,sections,side,noseSkin(side));
-  for(const z of [10.43,10.70]){noseLens(g,side,z,.70,.24,.075,windowTrim);lights.push(noseLens(g,side,z,.70,.17,.052,lamps));}
-  noseLens(g,side,10.27,.675,.075,.026,tail);
-  const pivot=nosePoint(side,10.30,.90,.045),tip=nosePoint(side,9.37,.84,.045),end=nosePoint(side,9.05,.85,.045);
-  rod(g,pivot,tip,.018,black);rod(g,tip,end,.011,black);
-  // Roof-mounted two-tone air horns.
-  const horn=cylinder(g,.083,.23,black,side*.53,4.41,8.10,'z',12);
-  const bell=new THREE.Mesh(new THREE.ConeGeometry(.14,.19,12,1,true),black);bell.rotation.x=-Math.PI/2;bell.position.set(side*.53,4.41,8.29);g.add(bell);
+ shellEnv??=reflectionCube();
+ clearFrontGlass??=new THREE.MeshBasicMaterial({color:0x9db8c6,envMap:shellEnv,reflectivity:.36,combine:THREE.MixOperation,transparent:true,opacity:.26,depthWrite:false,side:THREE.DoubleSide});
+ faceMesh(g,false,facePaint());newExteriorCab(g);faceMesh(g,true,clearFrontGlass);
+ const lights=[];
+ // Real rubber seal and wiper arms sit on the outside of the separate glazing.
+ for(const s of [-1,1]){
+  const paths=[
+   Array.from({length:11},(_,i)=>[s*.72,2.90+i*.092]),
+   Array.from({length:11},(_,i)=>[s*i*.072,2.90]),
+   Array.from({length:11},(_,i)=>[s*i*.072,3.82])
+  ];
+  for(const path of paths)for(let i=1;i<path.length;i++)rod(g,faceAt(...path[i-1],.022),faceAt(...path[i],.022),.020,rubber);
+  const pivot=faceAt(s*.48,2.86,.052),joint=faceAt(s*.33,3.26,.057),tip=faceAt(s*.22,3.65,.054);
+  rod(g,pivot,joint,.021,black);rod(g,joint,tip,.018,black);
+  rod(g,faceAt(s*.37,3.00,.063),faceAt(s*.25,3.68,.063),.012,black);
+  for(const y of [2.59,2.47]){
+   faceLens(g,s*.86,y,.105,.115,windowTrim);lights.push(faceLens(g,s*.86,y,.074,.085,lamps));
+  }
+  faceLens(g,s*.87,2.36,.06,.055,tail);
+  cylinder(g,.083,.23,black,s*.53,4.41,7.95,'z',12);
+  const bell=new THREE.Mesh(new THREE.ConeGeometry(.14,.19,12,1,true),black);bell.rotation.x=-Math.PI/2;bell.position.set(s*.53,4.41,8.14);g.add(bell);
  }
- box(g,2.15,.24,.77,sill,0,1.15,10.74);box(g,1.65,.17,.50,black,0,1.00,11.06);
+ // Smooth lower skirt and recessed coupler cover, not a protruding black bumper.
+ box(g,1.78,.22,.38,sill,0,1.10,10.77);
  return lights;
 }
 function makeCar(isCab,powered){
