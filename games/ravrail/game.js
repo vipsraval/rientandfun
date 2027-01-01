@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=realism3';
+import {buildTrain,makeCab,posePantograph,setHeadlights,CAR_SPACING} from './train.js?v=glazing1';
 import {buildWorld,point,yawAt,DEST,sectionAt} from './world.js?v=gujarat1';
 import {buildTraffic} from './traffic.js?v=gujarat1';
 import {initialState,stepPhysics} from './physics.js?v=gujarat1';
@@ -46,7 +46,7 @@ function updateTrain(position=state.position){cars.forEach((car,i)=>{const z=pos
 function frameCamera(){camera.fov=mode===1?62:55;camera.updateProjectionMatrix();const deskHeight=document.querySelector('.desk').offsetHeight;camera.setViewOffset(innerWidth,innerHeight,0,mode===1?deskHeight*.20:deskHeight*.34,innerWidth,innerHeight);}
 function updateCamera(dt,snap=false,position=state.position){const z=position;
  if(mode===1){desired.copy(point(z+8.05,-.42));desired.y=3.63;look.copy(point(z+100,-.40));look.y=.25;}
- else if(mode===0){desired.copy(point(z+20,-14));desired.y=4.4;look.copy(point(z+5));look.y=2.65;}
+ else if(mode===0){desired.copy(point(z+24,-12));desired.y=4.25;look.copy(point(z+6));look.y=2.68;}
  else if(mode===2){desired.copy(point(z-28,16));desired.y=10;look.copy(point(z+7));look.y=2.5;}
  else if(mode===3){desired.copy(point(z+1,-16));desired.y=3.1;look.copy(point(z-2));look.y=2.3;}
  else {desired.copy(point(z-CAR_SPACING*2,7.2));desired.y=3.65;look.copy(point(z-CAR_SPACING*2+8,30));look.y=2.9;}
