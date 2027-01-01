@@ -68,11 +68,31 @@ function patch(parent,vertices,material){const g=new THREE.BufferGeometry();g.se
 function labelTexture(text,bg,fg){const c=document.createElement('canvas');c.width=512;c.height=128;const a=c.getContext('2d');a.fillStyle=bg;a.fillRect(0,0,512,128);a.fillStyle=fg;a.font='bold 47px system-ui';a.textAlign='center';a.textBaseline='middle';a.fillText(text,256,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
 let badgeMaterial;
 function badge(parent,text,side,z,y=2.3,w=3.1){badgeMaterial??=new THREE.MeshBasicMaterial({map:labelTexture(text,'#343a40','#f6eee3'),side:THREE.DoubleSide});const m=new THREE.Mesh(new THREE.PlaneGeometry(w,.48),badgeMaterial);m.rotation.y=side*Math.PI/2;m.position.set(side*1.633,y,z);parent.add(m);}
-function bogie(parent,z){const g=new THREE.Group();g.position.z=z;parent.add(g);const wheels=[];box(g,2.2,.32,3.3,black,0,.65,0);for(const a of [-1.1,1.1]){cylinder(g,.105,2.1,metal,0,.69,a);for(const side of [-1,1]){const spin=new THREE.Group();spin.position.set(side*.85,.69,a);g.add(spin);cylinder(spin,.50,.18,rubber,0,0,0);cylinder(spin,.43,.22,metal,0,0,0);cylinder(spin,.22,.25,silver,0,0,0);for(let i=0;i<5;i++){const r=i*Math.PI*2/5;box(spin,.025,.06,.06,black,side*.14,Math.cos(r)*.31,Math.sin(r)*.31);}wheels.push(spin);
-    box(g,.22,.34,.55,darkGray,side*1.2,.69,a);
-    cylinder(g,.145,.28,black,side*1.18,1.02,a,'y',10);for(let i=0;i<3;i++)cylinder(g,.155,.026,silver,side*1.18,.92+i*.07,a,'y',10);
-    rod(g,[side*1.13,.9,a],[side*1.13,.65,0],.055,metal);
-  }}for(const side of [-1,1]){box(g,.18,.24,2.9,darkGray,side*1.15,.55,0);cylinder(g,.25,.14,black,side*1.25,.73,0);}return {g,wheels};
+function bogie(parent,z){
+ const g=new THREE.Group();g.position.z=z;parent.add(g);
+ const wheels=[],steel=paint(0x777b7e),rim=paint(0xb4b6b6),hub=paint(0x575858),shade=paint(0x262628);
+ box(g,1.55,.19,3.13,shade,0,.99,0);
+ for(const a of [-1.10,1.10]){
+  const spin=new THREE.Group();spin.position.set(0,.68,a);g.add(spin);wheels.push(spin);
+  cylinder(spin,.088,1.93,shade,0,0,0);
+  for(const s of [-1,1]){
+   cylinder(spin,.5,.15,steel,s*.85,0,0,'x',32);
+   cylinder(spin,.522,.033,shade,s*.773,0,0,'x',32);
+   cylinder(spin,.467,.025,rim,s*.93,0,0,'x',32);
+   cylinder(spin,.435,.031,hub,s*.935,0,0,'x',32);
+   cylinder(spin,.335,.035,shade,s*.942,0,0,'x',24);
+   cylinder(spin,.299,.038,steel,s*.947,0,0,'x',24);
+   for(let k=0;k<6;k++){let t=k*Math.PI/3;box(spin,.022,.04,.04,shade,s*.975,.242*Math.sin(t),.242*Math.cos(t));}
+   cylinder(g,.159,.30,hub,s*1.07,.68,a,'x',18);cylinder(g,.125,.035,metal,s*1.235,.68,a,'x',16);
+   box(g,.15,.08,.44,hub,s*1.135,.832,a);
+   for(let k=0;k<5;k++)cylinder(g,.128,.029,k%2?steel:rim,s*1.14,.88+k*.058,a,'y',12);
+   rod(g,[s*1.19,.72,a*.76],[s*1.19,1.095,a*.58],.043,steel);
+   rod(g,[s*1.13,.68,a],[s*1.13,.87,0],.06,hub);
+  }
+  batchStatic(spin);
+ }
+ for(const s of [-1,1]){box(g,.17,.159,3.26,hub,s*1.15,1.125,0);cylinder(g,.19,.11,shade,s*1.16,.89,0);cylinder(g,.13,.13,steel,s*1.18,.89,0);}
+ batchStatic(g,new Set(wheels));return {g,wheels};
 }
 function underframe(g,isCab){box(g,2.55,.36,21.4,black,0,1.1,0);for(let i=-2;i<=2;i++){box(g,1.9,.38,1.8,i%2?roof:black,0,.88,i*1.9);for(const side of [-1,1]){for(let j=0;j<5;j++)box(g,.025,.25,.05,metal,side*.97,.91,i*1.9-.65+j*.27);}}for(const z of (isCab?[-11.35]:[-11.35,11.35]))box(g,1.0,.33,.65,rubber,0,.81,z);}
 function roofEquipment(g,powered){for(const z of [-5.5,3.7]){box(g,1.9,.23,2.3,roof,0,4.39,z);for(let i=0;i<7;i++)box(g,1.62,.035,.12,black,0,4.53,z-.87+i*.29);}let panto=null;if(powered){for(const x of [-.58,.58]){cylinder(g,.13,.22,silver,x,4.45,-2.4,'y');for(let i=0;i<3;i++)cylinder(g,.16,.025,black,x,4.4+i*.06,-2.4,'y');}box(g,1.65,.13,1.12,black,0,4.48,-2.4);panto=new THREE.Group();panto.position.set(0,4.53,-2.4);g.add(panto);}return panto;}
@@ -124,12 +144,17 @@ function bodySkin(isCab,side){
  function rect(z,y,w,h,color){const x0=X(z-w/2),x1=X(z+w/2);a.fillStyle=color;a.fillRect(Math.min(x0,x1),Y(y+h/2),Math.abs(x1-x0),H*h);}
  const coat=a.createLinearGradient(0,0,0,H);for(const [p,v] of [[0,'#727b7f'],[.045,'#899195'],[.11,'#ad4d22'],[.15,'#e77533'],[.20,'#f99755'],[.245,'#d75c21'],[.29,'#42484a'],[.64,'#4b4d4b'],[.74,'#e45d24'],[.81,'#65645e'],[.92,'#444644'],[1,'#272e30']])coat.addColorStop(p,v);
  a.fillStyle=coat;a.fillRect(0,0,W,H);
+ const lower=a.createLinearGradient(0,H*.72,0,H);lower.addColorStop(0,'#e0e4e5');lower.addColorStop(.55,'#b8c2c9');lower.addColorStop(1,'#84929c');
+ a.fillStyle=lower;a.fillRect(0,H*.765,W,H*.235);
+ rect((end+bodyStart)/2,.303,L,.138,'#ef732f');
+ if(isCab){a.fillStyle='#ea702f';a.fillRect(Math.min(X(7.4),X(7.58)),0,Math.abs(X(7.4)-X(7.58)),H*.765);}
+ 
  // Continuous flush glazing with no oversized silver frames.
  rect((end+bodyStart)/2,.545,L,.31,'#252c2e');
  const windowEnd=isCab?4.60:9.10;
  for(let z=-8.12;z<=windowEnd;z+=1.72){
   const w=1.62,xx=Math.min(X(z-w/2),X(z+w/2)),ww=Math.abs(X(z+w/2)-X(z-w/2)),yy=Y(.685),hh=H*.27;
-  a.fillStyle='#121b1f';a.fillRect(xx-1,yy-2,ww+2,hh+4);windowReflection(a,xx+2,yy+1,ww-4,hh-2,Math.round(z*23));a.fillStyle='rgba(174,191,194,.36)';a.fillRect(xx+2,yy+1,ww-4,1);
+  a.fillStyle='#121b1f';a.fillRect(xx-1,yy-2,ww+2,hh+4);a.fillStyle='#10202b';a.fillRect(xx,yy,ww,hh);a.fillStyle='rgba(174,191,194,.36)';a.fillRect(xx+2,yy+1,ww-4,1);
  }
  for(const z of [-9.75,isCab?5.83:9.78]){
   const xx=Math.min(X(z-.51),X(z+.51)),ww=Math.abs(X(z+.51)-X(z-.51)),yy=Y(.77),hh=H*.69;
@@ -143,10 +168,10 @@ function bodySkin(isCab,side){
  // Panel seams, car numbers, destination display, fine service panels.
  for(let z=-10;z<end;z+=3.3){rect(z,.195,.009,.37,'rgba(25,27,27,.34)');}
  for(let z=-7.9;z<end-1.3;z+=3.6){rect(z,.105,.92,.095,'#343a3a');for(let k=0;k<4;k++)rect(z,.078+k*.018,.78,.004,'#70726b');}
- rect(-3.95,.748,1.58,.071,'#252722');a.fillStyle='#f4ad4f';a.font='bold 15px monospace';a.textAlign='center';a.textBaseline='middle';a.fillText('AHMEDABAD  >  BARODA',X(-3.95),Y(.748),Math.abs(X(-3.16)-X(-4.74))-7);
- a.fillStyle='#e0d6be';a.font='bold 20px sans-serif';a.fillText('RI  EXPRESS',X(-1.55),Y(.23));a.font='11px monospace';a.fillText(isCab?'RI  24001':'RI  24002',X(2.52),Y(.17));
+ rect(-3.95,.748,1.58,.071,'#252722');a.fillStyle='#f4ad4f';a.font='bold 15px monospace';a.textAlign='center';a.textBaseline='middle';a.fillText('AHMEDABAD  >  MUMBAI',X(-3.95),Y(.748),Math.abs(X(-3.16)-X(-4.74))-7);
+ a.fillStyle='#233847';a.font='bold 20px sans-serif';a.fillText('RI  EXPRESS',X(-1.55),Y(.195));a.font='11px monospace';a.fillText(isCab?'RI  24001':'RI  24002',X(2.52),Y(.17));
  for(let i=0;i<3500;i++){const x=noise(i,4)*W,y=H*(.80+noise(i,5)*.20);a.fillStyle=i%3?'rgba(21,21,18,.07)':'rgba(205,192,164,.10)';a.fillRect(x,y,1+noise(i,8)*3,1);}
- const m=surfaceMaterial(c,.13);skins.set(key,m);return m;
+ const m=surfaceMaterial(c,.055);skins.set(key,m);return m;
 }
 function shell(g,sections,side,material){
  const P=[],U=[],I=[],colors=[],N=halfProfile.length,L=sections.at(-1)[0]-sections[0][0];
@@ -292,8 +317,18 @@ function makeCar(isCab,powered){
   for(const z of [-3.5,2.0]){cylinder(g,.20,1.50,metal,side*.90,.81,z,'z',10);box(g,.10,.08,1.7,black,side*.90,.99,z);}
   rod(g,[side*1.13,.76,-4.8],[side*1.13,.76,4.8],.028,metal);
  }
+ // Flush, individually edged glass panels with recessed seat silhouettes.
+ const panes=new THREE.Group();g.add(panes);
+ const tint=new THREE.MeshBasicMaterial({color:0x294351,envMap:shellEnv,reflectivity:.21,combine:THREE.MixOperation});
+ for(const side of [-1,1])for(let z=-8.12;z<=(isCab?4.60:9.10);z+=1.72){
+  box(panes,.021,.885,1.64,gasket,side*1.639,2.91,z);
+  box(panes,.025,.802,1.555,tint,side*1.651,2.915,z);
+  box(panes,.020,.022,1.54,metal,side*1.664,3.302,z);
+  box(panes,.02,.806,.028,black,side*1.665,2.914,z+.35);
+  for(const off of [-.53,-.12,.32]){box(panes,.013,.22,.27,black,side*1.67,2.64,z+off);box(panes,.013,.046,.24,glass,side*1.67,2.77,z+off);}
+ }
  const b=[bogie(g,-7.4),bogie(g,7.4)],panto=roofEquipment(g,powered),lightMeshes=isCab?detailedNose(g):[];
- for(const bog of b){batchStatic(bog.g);bog.wheels=[];}
+ 
  // Textured shell meshes carry their own vertex colors; keep them unmodified by the batching pass.
  const surfaces=g.children.filter(m=>m.isMesh&&m.material.envMap);batchStatic(g,new Set([...b.map(x=>x.g),panto,...surfaces]));
  return {g,b,panto,lightMeshes};
